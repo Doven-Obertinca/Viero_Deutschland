@@ -12,10 +12,15 @@
     "shopware:check": "node --env-file-if-exists=.env.local scripts/check-shopware.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "shopware:verify": "node --env-file=.env.local --conditions=react-server --import tsx scripts/verify-shopware.ts"
+    "shopware:verify": "node --env-file=.env.local --conditions=react-server --import tsx scripts/verify-shopware.ts",
+    "seo:audit": "node --import tsx scripts/seo-audit.ts",
+    "seo:review": "node --import tsx scripts/seo-review.ts",
+    "seo:feed": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seo-feed.ts",
+    "seo:compare": "node --import tsx scripts/seo-compare.ts",
+    "seo:smoke": "node --import tsx scripts/seo-smoke.ts"
   },
   "dependencies": {
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
@@ -26,7 +31,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "prettier": "3.9.10",
     "tsx": "4.23.15",
     "typescript": "5.9.3"

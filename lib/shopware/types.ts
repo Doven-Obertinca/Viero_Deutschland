@@ -16,10 +16,20 @@ export const categorySchema = z
     id: z.string(),
     name: z.string().nullish(),
     translated: z
-      .object({ name: z.string().nullish(), description: z.string().nullish() })
+      .object({
+        name: z.string().nullish(),
+        description: z.string().nullish(),
+        metaTitle: z.string().nullish(),
+        metaDescription: z.string().nullish(),
+      })
       .passthrough()
       .optional(),
     children: z.array(z.unknown()).nullish(),
+    active: z.boolean().optional(),
+    visible: z.boolean().optional(),
+    type: z.string().nullish(),
+    parentId: z.string().nullish(),
+    path: z.string().nullish(),
     seoUrls: z.array(seoSchema).nullish(),
     media: mediaSchema.nullish(),
     metaTitle: z.string().nullish(),

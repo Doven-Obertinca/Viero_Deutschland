@@ -1,4 +1,6 @@
 "use client";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
+import { ComponentBoundary } from "@/components/ui/component-boundary";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -16,7 +18,7 @@ import { panelInk } from "@/lib/content/product-colours";
 import { TintEnquiry } from "./tint-enquiry";
 import styles from "./tinting.module.css";
 const ImageColourPicker = dynamic(() => import("./image-colour-picker"), {
-  loading: () => <p role="status">Farbwerkzeug wird geladen …</p>,
+  loading: () => <LoadingIndicator label="Farbwerkzeug wird vorbereitet" />,
 });
 const storageKey = "viero.tinting.v1";
 export function TintingExperience({ catalog }: { catalog: TintCatalog }) {
@@ -669,7 +671,9 @@ export function TintingExperience({ catalog }: { catalog: TintCatalog }) {
             eine digitale Referenz. Die Machbarkeit prüfen wir gemeinsam.
           </p>
         </div>
-        <ImageColourPicker colours={catalog.colours} onRequest={request} />
+        <ComponentBoundary label="Farbwerkzeug wird vorbereitet">
+          <ImageColourPicker colours={catalog.colours} onRequest={request} />
+        </ComponentBoundary>
       </section>
       <section
         className={`${styles.section} ${styles.projectSection}`}

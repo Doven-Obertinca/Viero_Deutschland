@@ -1,3 +1,4 @@
+import { productImage } from "@/lib/shopware/media";
 import Link from "next/link";
 import type { Product } from "@/lib/shopware/types";
 import { productName, productPath } from "@/lib/shopware/urls";
@@ -66,7 +67,7 @@ export function ProductCard({
     <article className="product-card">
       <Link href={productPath(product)}>
         <ProductMedia
-          src={product.cover?.media?.url}
+          src={productImage(product)}
           alt={product.cover?.media?.alt || productName(product)}
         />
         <h2>{productName(product)}</h2>

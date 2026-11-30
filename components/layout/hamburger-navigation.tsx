@@ -146,7 +146,6 @@ export function HamburgerNavigation({
               onClick={close}
               autoFocus
             >
-              <span className={styles.label}>MENÜ</span>
               <span
                 className={`${styles.icon} ${styles.closeIcon}`}
                 aria-hidden="true"

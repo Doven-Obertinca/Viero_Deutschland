@@ -2,7 +2,6 @@
   --paper: #f0eee6;
   --ink: #201f1a;
   --edge: clamp(1.25rem, 7vw, 9rem);
-  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   background: var(--paper);
   color: var(--ink);
 }
@@ -46,8 +45,7 @@
   overflow: hidden;
   margin: 0;
   padding-block: 0.05em 0.15em;
-  font: 400 clamp(3.65rem, 13vw, 15rem) / 0.86 var(--display);
-  letter-spacing: -0.065em;
+  font-size: clamp(3.65rem, 13vw, 15rem);
 }
 
 .hero h1 span {
@@ -102,8 +100,7 @@
 .panel h2 {
   max-width: 15ch;
   margin: 0 0 clamp(1.75rem, 4vw, 4rem);
-  font: 400 clamp(2.85rem, 7.25vw, 9rem) / 0.94 var(--display);
-  letter-spacing: -0.06em;
+  font-size: clamp(2.85rem, 7.25vw, 9rem);
   text-wrap: balance;
 }
 
@@ -120,7 +117,6 @@
   padding: 0.75rem 1.1rem;
   border: 1px solid currentColor;
   font-size: 0.73rem;
-  font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   transition:
@@ -152,13 +148,12 @@
 
 .offer h3 {
   margin: 0 0 0.5rem;
-  font: 400 clamp(1.7rem, 3.2vw, 3.4rem) / 1.05 var(--display);
+  font-size: clamp(1.7rem, 3.2vw, 3.4rem);
 }
 
 .offer h3:first-child {
   color: #c7d1ae;
-  font: 600 0.85rem / 1.5 var(--font-brand);
-  letter-spacing: 0.16em;
+  font-size: 0.85rem;
 }
 
 .offer p {
@@ -185,7 +180,7 @@
 .syllabus li {
   border-top: 1px solid #777f69;
   padding-block: 1rem;
-  font: 400 clamp(1.25rem, 2.5vw, 2.6rem) / 1.15 var(--display);
+  font-size: clamp(1.25rem, 2.5vw, 2.6rem);
 }
 
 .enquiry {

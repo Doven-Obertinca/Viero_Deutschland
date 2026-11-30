@@ -1,16 +1,20 @@
 .surface {
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--limestone) clamp(5rem, 10vw, 10rem),
-    var(--limestone) calc(100% - clamp(4rem, 7vw, 7rem)),
-    transparent
-  );
+  background:
+    radial-gradient(
+      ellipse 78% 20rem at 8% calc(100% - 20rem),
+      #cbc8ac55,
+      transparent 75%
+    ),
+    linear-gradient(
+      to top,
+      transparent,
+      var(--limestone) clamp(14rem, 30vw, 32rem)
+    );
 }
 .chapter {
   max-inline-size: 1800px;
   margin-inline: auto;
-  padding: clamp(6rem, 11vw, 11rem) 7.5% clamp(4rem, 7vw, 7rem);
+  padding: clamp(1.5rem, 3vw, 3rem) 7.5% clamp(4rem, 7vw, 7rem);
   container-type: inline-size;
 }
 .chapter figure,
@@ -22,7 +26,6 @@
   font-size: 0.6rem;
   line-height: 1.5;
   letter-spacing: 0.13em;
-  font-weight: 400;
 }
 .opening,
 .material,
@@ -78,9 +81,6 @@
 .materialTitle h3 {
   padding-block-start: 1.5rem;
   font-size: clamp(5rem, 12.5vw, 14rem);
-  font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: -0.075em;
 }
 .materialFigure {
   grid-column: 7 / 13;
@@ -152,10 +152,7 @@
 }
 .gestureCopy h3 {
   padding-block: 0.8rem 1.2rem;
-  font-weight: 400;
   font-size: clamp(2.3rem, 8vw, 8.5rem);
-  line-height: 0.94;
-  letter-spacing: -0.065em;
 }
 .gestureCopy > p:last-child,
 .originCopy {
@@ -173,7 +170,6 @@
 .italy {
   padding-block-start: 2.5rem;
   font-size: clamp(5rem, 13vw, 14.5rem);
-  font-weight: 400;
   letter-spacing: -0.07em;
   line-height: 0.85;
 }
@@ -450,7 +446,6 @@
   pointer-events: none;
   color: var(--viero-black);
   font-size: 0.65rem;
-  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }

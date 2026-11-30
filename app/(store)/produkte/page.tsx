@@ -1,3 +1,4 @@
+import { listingPolicy, type SearchParams } from "@/lib/seo/policy";
 import { getCatalogProducts } from "@/lib/shopware/products";
 import { getContext } from "@/lib/shopware/context";
 import { Container } from "@/components/ui/primitives";
@@ -6,7 +7,21 @@ import { metadata as pageMetadata } from "@/lib/seo";
 import { ProductCatalog } from "@/components/product/product-catalog";
 import { buildCatalog } from "@/lib/catalog/filters";
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata("Produkte", "/produkte");
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const policy = listingPolicy("/produkte", await searchParams, false);
+  return {
+    ...pageMetadata(
+      "Wandbeschichtungen und Produkte",
+      policy.path,
+      "Viero Produkte und dekorative Wandbeschichtungen entdecken. Materialien vergleichen und verfügbare Varianten im Katalog finden.",
+    ),
+    ...(policy.robots ? { robots: policy.robots } : {}),
+  };
+}
 export default async function Products({
   searchParams,
 }: {

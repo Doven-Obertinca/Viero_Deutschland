@@ -12,9 +12,6 @@
 }
 .page h2 {
   font-size: clamp(2.6rem, 5.4vw, 6.4rem);
-  line-height: 1.04;
-  letter-spacing: -0.065em;
-  font-weight: 400;
   margin-bottom: 1.5rem;
 }
 .page h2 span {
@@ -22,15 +19,6 @@
 }
 .page h3 {
   font-size: 1.5rem;
-  line-height: 1.2;
-  font-weight: 400;
-  letter-spacing: -0.035em;
-}
-.page button,
-.page input,
-.page select,
-.page textarea {
-  font-family: inherit;
 }
 .page :is(button, a, input, select, textarea):focus-visible {
   outline: 2px solid #5e7975;
@@ -44,7 +32,6 @@
   font-size: 0.65rem;
   line-height: 1.6;
   letter-spacing: 0.14em;
-  font-weight: 500;
   text-transform: uppercase;
 }
 .small {
@@ -144,9 +131,6 @@
 }
 .heroContent h1 {
   font-size: clamp(4rem, 9vw, 11rem);
-  line-height: 0.95;
-  font-weight: 400;
-  letter-spacing: -0.075em;
   margin: 2.5rem 0;
 }
 .heroContent h1 > span {
@@ -486,9 +470,6 @@
   height: 60px;
   border-radius: 50%;
   border: 1px solid #ffffff80;
-}
-.selectedTone strong {
-  font-weight: 400;
 }
 .selectedTone p {
   font-size: 0.7rem;

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -67,9 +68,7 @@ export default function TintingPage() {
       </div>
       <Suspense
         fallback={
-          <section className={styles.section} role="status">
-            Farben und Materialien werden geladen …
-          </section>
+          <LoadingIndicator label="Farben und Materialien werden vorbereitet" />
         }
       >
         <TintWorkspace />

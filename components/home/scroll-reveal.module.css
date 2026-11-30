@@ -1,0 +1,10 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transition: opacity 650ms ease-out;
+  }
+
+  .reveal[data-pending]:not(:focus-within) {
+    opacity: 0;
+    transition: none;
+  }
+}

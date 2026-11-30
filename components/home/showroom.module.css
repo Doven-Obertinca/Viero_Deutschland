@@ -22,8 +22,6 @@
   grid-column: 3 / 13;
   margin: 2.5rem 0 0;
   font-size: clamp(4rem, 12.5vw, 14rem);
-  line-height: 0.95;
-  letter-spacing: -0.075em;
   overflow-wrap: anywhere;
   hyphens: auto;
 }
@@ -102,7 +100,6 @@
   grid-column: 1 / 4;
   margin: 0;
   font-size: clamp(1.35rem, 2vw, 2rem);
-  font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
@@ -166,9 +163,6 @@
 .visit h4 {
   margin: 0 0 1rem;
   font-size: 0.6rem;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .address address {
@@ -192,9 +186,6 @@
   gap: 1rem;
   margin-block-end: 0.6rem;
   overflow-wrap: anywhere;
-}
-.hours dt {
-  font-weight: 400;
 }
 .hours dd {
   margin: 0;

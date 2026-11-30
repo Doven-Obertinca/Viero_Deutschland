@@ -20,8 +20,6 @@
 .page h1 {
   grid-column: 2/13;
   font-size: clamp(2.5rem, 7.5vw, 7rem);
-  line-height: 1.05;
-  letter-spacing: -0.06em;
   margin: 2rem 0 0;
   overflow-wrap: anywhere;
   hyphens: auto;
@@ -41,12 +39,9 @@
 .content h2 {
   font-size: clamp(1.5rem, 2.8vw, 2.4rem);
   margin: 2.5rem 0 1.2rem;
-  line-height: 1.2;
 }
 .content h3 {
   font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1.4;
   margin-block: 2rem 1rem;
 }
 .content p,

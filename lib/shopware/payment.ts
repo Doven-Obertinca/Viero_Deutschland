@@ -1,0 +1,91 @@
+import { z } from "zod";
+import { storeRequest } from "./client";
+import { invoiceEligible } from "./invoice";
+import { paymentKind } from "./payment-methods";
+import type { Customer } from "./account";
+export const transactionSchema = z.object({
+  id: z.string(),
+  amount: z.object({ totalPrice: z.number() }),
+  paymentMethod: z.object({
+    id: z.string().optional(),
+    technicalName: z.string().nullish(),
+  }),
+  stateMachineState: z.object({ technicalName: z.string() }),
+});
+export async function paymentAllowed(id: string, customer: Customer) {
+  const result = await storeRequest(
+    "/order",
+    z.object({
+      orders: z.object({
+        elements: z.array(
+          z.object({
+            id: z.string(),
+            amountTotal: z.number(),
+            orderCustomer: z.object({ customerId: z.string().nullable() }),
+            stateMachineState: z.object({ technicalName: z.string() }),
+            transactions: z.array(transactionSchema),
+          }),
+        ),
+      }),
+    }),
+    {
+      body: {
+        ids: [id],
+        associations: {
+          orderCustomer: {},
+          stateMachineState: {},
+          transactions: {
+            sort: [{ field: "createdAt", order: "DESC" }],
+            associations: { paymentMethod: {}, stateMachineState: {} },
+          },
+        },
+      },
+    },
+  );
+  const order = result.orders.elements.find(
+    (o) => o.id === id && o.orderCustomer.customerId === customer.id,
+  );
+  const tx = order?.transactions[0];
+  if (
+    !order ||
+    !tx ||
+    order.stateMachineState.technicalName === "cancelled" ||
+    tx.amount.totalPrice !== order.amountTotal ||
+    !["open", "failed", "cancelled"].includes(
+      tx.stateMachineState.technicalName,
+    )
+  )
+    return false;
+  const kind = paymentKind(tx.paymentMethod);
+  return (
+    kind !== null &&
+    (kind !== "invoice" || (await invoiceEligible(customer, id)))
+  );
+}
+
+// An open offline payment is awaiting a bank transfer/invoice settlement,
+// not a reason to initiate handle-payment again when viewing an order.
+export function paymentNeedsRetry(
+  technicalName: string | null | undefined,
+  state: string | undefined,
+) {
+  if (
+    [
+      "paid",
+      "in_progress",
+      "refunded",
+      "refunded_partially",
+      "chargeback",
+    ].includes(state ?? "")
+  )
+    return false;
+  if (
+    [
+      "payment_prepayment",
+      "payment_invoicepayment",
+      "direktueberweisung",
+    ].includes(technicalName ?? "")
+  )
+    return state === "failed" || state === "cancelled";
+  return state === "open" || state === "failed" || state === "cancelled";
+}

@@ -20,7 +20,7 @@ test("login validates credentials with Shopware and reads the customer using the
           username: "existing@example.test",
           password: "existing-password",
         });
-        return Response.json({ contextToken: token });
+        return Response.json({ redirectUrl: null }, { headers: { "sw-context-token": token } });
       }
       assert.equal(
         (options?.headers as Record<string, string>)["sw-context-token"],

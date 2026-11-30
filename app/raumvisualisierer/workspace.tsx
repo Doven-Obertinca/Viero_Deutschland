@@ -1,4 +1,5 @@
 "use client";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -538,7 +539,10 @@ export default function Workspace({
             </Button>
           )}
           {catalog === undefined && (
-            <p role="status">Produktkatalog wird geladen …</p>
+            <LoadingIndicator
+              variant="inline"
+              label="Materialien werden vorbereitet"
+            />
           )}
           {catalog === null && (
             <p>Der VIERO Produktkatalog ist derzeit nicht erreichbar.</p>
@@ -701,8 +705,10 @@ export default function Workspace({
                   </>
                 )}
               </div>
+            ) : error ? (
+              <p role="alert">{error}</p>
             ) : (
-              <p role="status">{error || "Raum wird geladen …"}</p>
+              <LoadingIndicator label="Ihr Raum wird vorbereitet" />
             )}
           </div>
           {compare && (

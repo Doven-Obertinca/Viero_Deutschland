@@ -1,21 +1,10 @@
-import Image from "next/image";
-import Link from "next/link";
+import { WallFinishesDisplay } from "./wall-finishes-display";
 import type { CatalogItem } from "@/lib/catalog/filters";
+import { colourPreview, isColour } from "@/lib/content/product-colours";
 import { showcaseProductIds } from "@/lib/home/showcase";
 import { getContext } from "@/lib/shopware/context";
 import type { Product } from "@/lib/shopware/types";
 import styles from "./wall-finishes.module.css";
-
-const cardPhotos: Record<string, { src: string; alt: string }> = {
-  "019091a18051717ca7e33783dbabb651": {
-    src: "/brand/wall-finishes/allure-damascato.webp",
-    alt: "Goldgelbe Wand mit schimmernder Allure-Damascato-Struktur",
-  },
-  "0190a15886267e59a54d7152d79fff7f": {
-    src: "/brand/about/gallery/2.webp",
-    alt: "Graue Marmorin-Hydro-Wand mit freistehendem Waschbecken",
-  },
-};
 
 export async function WallFinishes({
   items,
@@ -36,24 +25,51 @@ export async function WallFinishes({
       .filter((product) => product.markAsTopseller === true)
       .map((product) => product.parentId ?? product.id),
   );
-  const byId = new Map(catalog.map((item) => [item.id, item]));
-  const featured = showcaseProductIds
-    .map((id) => byId.get(id))
-    .filter((item): item is CatalogItem & { image: string } =>
-      Boolean(item?.image && item.available !== false),
+  const excluded = new Set<string>(showcaseProductIds);
+  const preferred = ["Silk", "Vieroplast", "Ghibli", "Lithos"];
+  const swatches = new Map(
+    catalog.map((item) => {
+      const variants = source.filter(
+        (product) =>
+          (product.parentId ?? product.id) === item.id &&
+          product.available !== false,
+      );
+      const colours = variants.flatMap((product) =>
+        (product.options ?? []).filter(isColour),
+      );
+      const desired =
+        item.name === "Silk"
+          ? "Rot"
+          : item.name === "Vieroplast"
+            ? "Medium-Dark"
+            : item.name === "Ghibli"
+              ? "Weiß"
+              : "Neutral";
+      const option =
+        colours.find((colour) => colour.name === desired) ??
+        colours.find((colour) => !colourPreview(colour).unavailable);
+      return [
+        item.id,
+        option ? { name: option.name ?? "Farbton", ...colourPreview(option) } : undefined,
+      ] as const;
+    }),
+  );
+  const featured = catalog
+    .filter(
+      (item) =>
+        !excluded.has(item.id) &&
+        item.available !== false &&
+        item.facets["Fläche"]?.includes("Wand") &&
+        swatches.get(item.id) &&
+        !swatches.get(item.id)?.unavailable,
     )
-    .sort(
-      (a, b) => Number(bestsellers.has(b.id)) - Number(bestsellers.has(a.id)),
-    )
+    .sort((a, b) => {
+      const rank = (name: string) =>
+        preferred.includes(name) ? preferred.indexOf(name) : preferred.length;
+      return rank(a.name) - rank(b.name);
+    })
     .slice(0, 4);
   if (!featured.length) return null;
-
-  const money =
-    context &&
-    new Intl.NumberFormat("de-DE", {
-      style: "currency",
-      currency: context.currency.isoCode,
-    });
 
   return (
     <section className={styles.section} aria-labelledby="wall-finishes-title">
@@ -61,44 +77,42 @@ export async function WallFinishes({
         <header className={styles.header}>
           <div>
             <p className="eyebrow">VIERO DECORATIVES</p>
-            <h2 id="wall-finishes-title">Dekorative Wandoberflächen</h2>
+            <h2 id="wall-finishes-title">
+              Dekorative
+              <br />
+              Wandoberflächen
+            </h2>
+            <p className={styles.intro}>
+              Italienische Oberflächen. Eine Welt voller Möglichkeiten.
+            </p>
           </div>
         </header>
-        <div className={styles.grid}>
-          {featured.map((item) => (
-            <article key={item.id}>
-              <Link href={item.href} prefetch={false} className={styles.card}>
-                <div className={styles.visual}>
-                  <Image
-                    className={
-                      item.id === "019091a18051717ca7e33783dbabb651"
-                        ? styles.allureCrop
-                        : undefined
-                    }
-                    src={cardPhotos[item.id]?.src ?? item.image}
-                    alt={cardPhotos[item.id]?.alt ?? item.alt}
-                    quality={90}
-                    fill
-                    sizes="(max-width: 700px) 44vw, 22vw"
-                  />
-                  {bestsellers.has(item.id) && (
-                    <span className={styles.badge}>Bestseller</span>
-                  )}
-                </div>
-                <h3>{item.name}</h3>
-                <p>{item.subtitle}</p>
-                {money && item.price !== undefined && (
-                  <p className={styles.price}>ab {money.format(item.price)}</p>
-                )}
-              </Link>
-            </article>
-          ))}
-        </div>
-        <div className={styles.actions}>
-          <Link className="button" href="/produkte">
-            Alle Produkte ansehen
-          </Link>
-        </div>
+        <WallFinishesDisplay
+          currency={context?.currency.isoCode}
+          items={featured.map((item) => ({
+            id: item.id,
+            name: item.name,
+            href: item.href,
+            colour: swatches.get(item.id)!.colour,
+            colourName: swatches.get(item.id)!.name,
+            price: item.price,
+            category: item.facets["Produktart"]?.[0] ?? "VIERO Decoratives",
+            sizes: [
+              ...new Set(
+                (item.variants?.length ? item.variants : [item]).flatMap(
+                  (variant) => variant.facets["Gebindegröße"] ?? [],
+                ),
+              ),
+            ]
+              .filter((size) => !/^Palette/i.test(size))
+              .slice(0, 3),
+            bestseller: bestsellers.has(item.id),
+          }))}
+        />
+        <p className={styles.colourNote}>
+          Digitale Farbannäherungen nach den verfügbaren Shop-Farbtönen. Die
+          Originaloberfläche kann abweichen.
+        </p>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/home/scroll-reveal";
 import { VisualizerCampaign } from "@/components/home/visualizer-campaign";
 import { mapVisualizerMaterials } from "@/lib/visualizer/catalog-mapping";
 import { SignatureHero } from "@/components/home/signature-hero";
@@ -20,20 +21,32 @@ export default function Home() {
     <>
       <ProductSearch items={searchItems} />
       <SignatureHero />
-      <VisualizerCampaign
-        materials={products
-          .then((items) =>
-            mapVisualizerMaterials(items)
-              .filter((item) => item.texture)
-              .slice(0, 3),
-          )
-          .catch(() => [])}
-      />
-      <ProductShowcase />
-      <WallFinishes items={searchItems} products={products} />
-      <MaterialCulture />
-      <ArchitecturalLookbook />
-      <Showroom />
+      <ScrollReveal>
+        <VisualizerCampaign
+          materials={products
+            .then((items) =>
+              mapVisualizerMaterials(items)
+                .filter((item) => item.texture)
+                .slice(0, 3),
+            )
+            .catch(() => [])}
+        />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ProductShowcase />
+      </ScrollReveal>
+      <ScrollReveal>
+        <WallFinishes items={searchItems} products={products} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <MaterialCulture />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ArchitecturalLookbook />
+      </ScrollReveal>
+      <ScrollReveal>
+        <Showroom />
+      </ScrollReveal>
     </>
   );
 }

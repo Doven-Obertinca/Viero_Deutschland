@@ -56,10 +56,7 @@
 .navigation h2,
 .social h2 {
   font-size: 0.65rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
-  line-height: 1.5;
   margin: 0.3rem 0 1.75rem;
 }
 .navigation ul,

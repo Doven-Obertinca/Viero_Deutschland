@@ -51,7 +51,7 @@ export async function signIn(
     };
   }
   revalidatePath("/", "layout");
-  redirect("/konto");
+  redirect(form.get("weiter") === "kasse" ? "/kasse" : "/konto");
 }
 export async function signOut() {
   const token = await readSessionToken();

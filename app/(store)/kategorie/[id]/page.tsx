@@ -1,3 +1,10 @@
+import {
+  listingPolicy,
+  publicCategory,
+  type SearchParams,
+} from "@/lib/seo/policy";
+import { JsonLd } from "@/components/seo/json-ld";
+import { categorySchema, breadcrumbSchema } from "@/lib/seo/structured-data";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCategory, getCategoryProducts } from "@/lib/shopware/categories";
@@ -11,37 +18,57 @@ import { CommerceState } from "@/components/commerce-state";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { id } = await params;
-  if (!isShopwareId(id)) return {};
+  if (!isShopwareId(id)) notFound();
+  const policy = listingPolicy(`/kategorie/${id}`, await searchParams);
+  let category, products;
   try {
-    const category = await getCategory(id);
-    return pageMetadata(
-      category.metaTitle ||
+    [category, products] = await Promise.all([
+      getCategory(id),
+      policy.page > 1
+        ? getCategoryProducts(id, policy.page)
+        : Promise.resolve(null),
+    ]);
+  } catch (error) {
+    if (error instanceof ShopwareError && error.code === "NOT_FOUND")
+      notFound();
+    return { title: "Kategorie", robots: { index: false } };
+  }
+  if (!publicCategory(category) || (products && !products.elements.length))
+    notFound();
+  return {
+    ...pageMetadata(
+      category.translated?.metaTitle ||
+        category.metaTitle ||
         category.translated?.name ||
         category.name ||
         "Kategorie",
-      `/kategorie/${id}`,
-      plainText(category.metaDescription),
-    );
-  } catch {
-    return { title: "Kategorie", robots: { index: false } };
-  }
+      policy.path,
+      plainText(
+        category.translated?.metaDescription || category.metaDescription,
+      ) ||
+        `${category.translated?.name || category.name || "Kategorie"}: Produkte und verfügbare Varianten bei Viero Deutschland entdecken.`,
+    ),
+    ...(policy.robots ? { robots: policy.robots } : {}),
+  };
 }
+
 export default async function CategoryPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { id } = await params;
   if (!isShopwareId(id)) notFound();
-  const value = Number((await searchParams).page || 1);
-  const page =
-    Number.isInteger(value) && value > 0 && value <= 10000 ? value : 1;
+  const policy = listingPolicy(`/kategorie/${id}`, await searchParams);
+  const page = policy.page;
   let data;
   try {
     data = await Promise.all([
@@ -60,14 +87,28 @@ export default async function CategoryPage({
     );
   }
   const [category, products, context] = data;
+  if (!publicCategory(category) || (page > 1 && !products.elements.length))
+    notFound();
   const name = category.translated?.name || category.name || "Kategorie";
+  const description = plainText(category.translated?.description) || "";
+  const intro =
+    description.length > 280
+      ? `${description.slice(0, 260).replace(/\s+\S*$/, "")}…`
+      : description;
   return (
     <Container>
+      <JsonLd data={categorySchema(name, policy.path, products.elements)} />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Produkte", path: "/produkte" },
+          { name, path: policy.path },
+        ])}
+      />
       <Breadcrumbs
         items={[{ label: "Produkte", href: "/produkte" }, { label: name }]}
       />
       <h1>{name}</h1>
-      <p>{plainText(category.translated?.description)}</p>
+      {intro && <p>{intro}</p>}
       <ProductGrid
         products={products.elements}
         currency={context.currency.isoCode}
@@ -82,6 +123,12 @@ export default async function CategoryPage({
           <Link href={`?page=${page + 1}`}>Weiter</Link>
         )}
       </nav>
+      {description.length > 280 && (
+        <section aria-label={`Mehr zu ${name}`}>
+          <h2>Informationen zu {name}</h2>
+          <p>{description}</p>
+        </section>
+      )}
     </Container>
   );
 }

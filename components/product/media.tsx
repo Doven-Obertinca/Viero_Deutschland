@@ -1,4 +1,5 @@
 "use client";
+import { imageUrl } from "@/lib/shopware/media";
 import Image from "next/image";
 import { useState } from "react";
 export function ImageWithFallback({
@@ -10,24 +11,18 @@ export function ImageWithFallback({
   alt: string;
   priority?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  const allowed = (() => {
-    try {
-      return src && new URL(src).protocol === "https:";
-    } catch {
-      return false;
-    }
-  })();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const allowed = imageUrl(src);
   return (
     <div className="product-image">
-      {allowed && !failed ? (
+      {allowed && failedSrc !== src ? (
         <Image
           src={src!}
           alt={alt}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 960px) 50vw, 33vw"
           priority={priority}
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src ?? null)}
         />
       ) : (
         <span className="media-placeholder">Abbildung nicht verfügbar</span>

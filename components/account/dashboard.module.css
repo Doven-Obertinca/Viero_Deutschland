@@ -1,0 +1,357 @@
+.dashboard {
+  max-width: 1440px;
+  margin: auto;
+  padding: clamp(2rem, 5vw, 5rem) var(--space);
+}
+.welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  padding-bottom: 2.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.welcome h1 {
+  font-size: clamp(2rem, 3.8vw, 3.75rem);
+  margin: 1rem 0;
+}
+.welcome p:last-child,
+.explainer {
+  color: var(--viero-grey);
+  font-size: 0.9rem;
+}
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  border-radius: 99px;
+  background: var(--viero-green);
+  color: white;
+  padding: 1rem 1.5rem;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 2rem;
+  padding-top: 2.5rem;
+  align-items: start;
+}
+.history,
+.sidebar {
+  min-width: 0;
+}
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.caption {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.07em;
+  color: var(--viero-grey);
+  margin: 0 0 0.4rem;
+}
+.sectionHeader h2 {
+  font-size: clamp(1.6rem, 2.5vw, 2.25rem);
+  margin: 0;
+}
+.count {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.explainer {
+  margin: 0.75rem 0 1.75rem;
+}
+.order {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+.orderHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: #fafaf7;
+  border-bottom: 1px solid var(--border);
+}
+.orderHeader h3 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.badge {
+  font-size: 0.7rem;
+  background: #e8eeea;
+  color: #35554b;
+  padding: 0.45rem 0.75rem;
+  border-radius: 99px;
+  text-align: center;
+}
+.products {
+  padding: 0 1.5rem;
+}
+.product {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.product:last-child {
+  border-bottom: 0;
+}
+.product p {
+  font-size: 0.72rem;
+  color: var(--viero-grey);
+  margin: 0.3rem 0 0;
+}
+.quantity {
+  background: #f1f2ed;
+  border-radius: 8px;
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  height: fit-content;
+}
+.linePrice {
+  white-space: nowrap;
+}
+.orderFooter {
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.orderFooter p {
+  font-size: 0.76rem;
+  margin: 0;
+}
+.total {
+  text-align: right;
+}
+.total p {
+  font-size: 1rem;
+}
+.details {
+  border-top: 1px solid var(--border);
+}
+.details summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  font-size: 0.76rem;
+  cursor: pointer;
+  list-style: none;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details[open] summary {
+  background: #fafaf7;
+}
+.details[open] summary span {
+  transform: rotate(45deg);
+}
+.detailGrid {
+  padding: 0 1.5rem 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  font-size: 0.76rem;
+  line-height: 1.7;
+}
+.detailGrid h4 {
+  font-size: 0.8rem;
+  margin: 1.25rem 0 0.6rem;
+}
+.detailGrid p {
+  margin: 0.5rem 0;
+}
+.detailGrid address {
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.prices {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+}
+.prices dd {
+  text-align: right;
+  margin: 0;
+}
+.taxRow {
+  display: contents;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+.actions a,
+.help a,
+.empty a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.account,
+.help {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.account {
+  background: white;
+}
+.sidebar h2 {
+  font-size: 1.25rem;
+  margin: 0.75rem 0 1.5rem;
+}
+.account dt {
+  font-size: 0.7rem;
+  color: var(--viero-grey);
+  margin: 1.25rem 0 0.35rem;
+}
+.account dd {
+  font-size: 0.8rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.account button {
+  border: 0;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  padding: 1.25rem 0 0;
+  margin-top: 1.5rem;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.help {
+  margin-top: 1.25rem;
+  background: #e7ebe4;
+}
+.help p {
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+.help a {
+  font-size: 0.75rem;
+}
+.empty {
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+}
+.empty h3 {
+  font-size: 1.3rem;
+}
+.empty p,
+.empty a {
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  font-size: 0.75rem;
+  padding: 1rem 0;
+}
+.dashboard a:focus-visible,
+.dashboard summary:focus-visible,
+.dashboard button:focus-visible {
+  outline: 2px solid var(--viero-green);
+  outline-offset: 5px;
+}
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 1.25rem;
+  }
+  .orderFooter {
+    grid-template-columns: 1fr 1fr;
+  }
+  .total {
+    text-align: left;
+  }
+}
+@media (max-width: 760px) {
+  .welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 2rem;
+  }
+  .layout {
+    grid-template-columns: 1fr;
+    padding-top: 2rem;
+  }
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .help {
+    margin-top: 0;
+  }
+}
+@media (max-width: 480px) {
+  .orderHeader,
+  .orderFooter {
+    padding: 1rem;
+  }
+  .orderHeader {
+    align-items: flex-start;
+  }
+  .products {
+    padding: 0 1rem;
+  }
+  .product {
+    grid-template-columns: 35px minmax(0, 1fr);
+  }
+  .linePrice {
+    grid-column: 2;
+  }
+  .detailGrid,
+  .sidebar {
+    grid-template-columns: 1fr;
+  }
+  .detailGrid {
+    padding: 0 1rem 1rem;
+    gap: 0;
+  }
+  .details summary,
+  .actions {
+    padding: 1rem;
+  }
+  .sectionHeader {
+    align-items: flex-start;
+  }
+  .count {
+    padding-top: 0.3rem;
+  }
+}

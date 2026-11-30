@@ -1,9 +1,32 @@
+import { resolveProductId } from "@/lib/shopware/resolve";
+import { isShopwareId } from "@/lib/shopware/urls";
 import { contactPath } from "@/lib/content/contact-route";
 import { academyPath } from "@/lib/content/academy-route";
 import { aboutPath } from "@/lib/content/about-route";
 import { NextResponse, type NextRequest } from "next/server";
 // Block diagnostics before rendering/streaming so production always returns HTTP 404.
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  // Resolve legacy product aliases before streaming, preserving a true permanent
+  // redirect status without reading an authenticated customer's session.
+  if (request.nextUrl.pathname.startsWith("/produkt/")) {
+    try {
+      const slug = request.nextUrl.pathname
+        .slice("/produkt/".length)
+        .split("/")
+        .filter(Boolean)
+        .map(decodeURIComponent);
+      if (!(slug.length === 1 && isShopwareId(slug[0]))) {
+        const id = await resolveProductId(slug, "");
+        if (id && isShopwareId(id)) {
+          const url = request.nextUrl.clone();
+          url.pathname = `/produkt/${id}`;
+          return NextResponse.redirect(url, 308);
+        }
+      }
+    } catch {
+      /* The page handles unavailable/missing source data with noindex. */
+    }
+  }
   if (/^\/Kontakt\/?$/.test(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = contactPath;
@@ -40,11 +63,20 @@ export function proxy(request: NextRequest) {
       },
     });
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (/^\/(konto|kasse|warenkorb)(?:\/|$)/.test(request.nextUrl.pathname)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  return response;
 }
 export const config = {
   matcher: [
     "/dev/:path*",
+    "/produkt/:path*",
+    "/konto/:path*",
+    "/kasse/:path*",
+    "/warenkorb/:path*",
     "/Toenung/:path*",
     "/UEber-uns",
     "/Akademie",

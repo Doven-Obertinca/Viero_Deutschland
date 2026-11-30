@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/seo";
+// Keep noindex pages crawlable so bots can observe the directive.
+// Preserve existing crawler policy: no new AI training/retrieval allowances.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dev/", "/api/", "/konto/"],
+      disallow: ["/dev/", "/api/"],
     },
     sitemap: new URL("/sitemap.xml", siteUrl()).href,
   };

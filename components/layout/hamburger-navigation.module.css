@@ -11,7 +11,6 @@
 .label {
   font-size: 0.6rem;
   letter-spacing: 0.16em;
-  font-weight: 600;
 }
 .icon {
   width: 48px;
@@ -20,9 +19,9 @@
   place-content: center;
   gap: 5px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--viero-green) 12%, white);
-  border: 1px solid color-mix(in srgb, var(--viero-green) 18%, transparent);
-  box-shadow: inset 0 1px 0 white;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
   transition:
     background 250ms ease,
     transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -31,7 +30,7 @@
   display: block;
   width: 18px;
   height: 1.5px;
-  background: var(--viero-black);
+  background: currentColor;
   transition:
     transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
     width 250ms ease;
@@ -41,7 +40,7 @@
   justify-self: end;
 }
 .trigger:hover .icon {
-  background: color-mix(in srgb, var(--viero-green) 22%, white);
+  background: transparent;
   transform: rotate(-5deg);
 }
 .trigger:hover .icon > span:last-child {
@@ -128,12 +127,12 @@
 .editorial p {
   margin: 0.24em 0 0;
   font-size: clamp(56px, 9vw, 148px);
-  line-height: 0.85;
-  letter-spacing: -0.075em;
-  font-weight: 600;
+  font-family: var(--font-display);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 .panel {
-  --menu-gold: #f1d392;
+  --menu-gold: var(--color-accent);
   position: relative;
   width: min(100%, clamp(400px, 36vw, 640px));
   max-height: 100%;
@@ -142,8 +141,8 @@
   overscroll-behavior: contain;
   padding: clamp(22px, 3vw, 54px) clamp(22px, 4.4vw, 76px);
   border-radius: 0 0 0 clamp(36px, 5vw, 84px);
-  color: white;
-  background: color-mix(in srgb, var(--viero-green) 52%, #182c28);
+  color: var(--color-on-primary);
+  background: var(--color-navigation);
   translate: 100% 0;
   transition: translate 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -160,9 +159,11 @@
 }
 .controls .trigger {
   min-height: 44px;
-  padding: 0 0.75rem;
-  color: white;
-  border: 1px solid currentColor;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0;
+  color: var(--color-on-primary);
+  border: 0;
 }
 .controls .icon {
   width: 20px;
@@ -195,9 +196,10 @@
   padding-block: 0.06em;
   overflow-wrap: anywhere;
   font-size: clamp(1.35rem, min(2.45vw, 4.9dvh), 2.85rem);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   transition: color 180ms ease;
 }
@@ -250,4 +252,12 @@
   .icon > span {
     transition: none;
   }
+}
+
+:global(.header[data-scrolled]) .trigger {
+  color: #fffaf5;
+}
+:global(.header[data-scrolled]) .icon {
+  border-color: rgb(255 250 245 / 45%);
+  background: transparent;
 }

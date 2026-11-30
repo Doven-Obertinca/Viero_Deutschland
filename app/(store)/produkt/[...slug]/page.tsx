@@ -1,3 +1,7 @@
+import { JsonLd } from "@/components/seo/json-ld";
+import { productSchema, breadcrumbSchema } from "@/lib/seo/structured-data";
+import { Suspense } from "react";
+import { RecommendationSection } from "@/components/recommendations/recommendation-section";
 import { TextLink } from "@/components/ui/primitives";
 import { approvedTextures } from "@/lib/visualizer/approvals";
 import { visualizerPath } from "@/lib/visualizer/model";
@@ -7,12 +11,7 @@ import { getContext } from "@/lib/shopware/context";
 import { resolveProductId } from "@/lib/shopware/resolve";
 import { productName, productPath } from "@/lib/shopware/urls";
 import { ShopwareError } from "@/lib/shopware/client";
-import {
-  metadata as pageMetadata,
-  plainText,
-  siteUrl,
-  jsonLd,
-} from "@/lib/seo";
+import { productMetadata, plainText } from "@/lib/seo";
 import {
   ProductResources,
   ProductDownloads,
@@ -38,22 +37,28 @@ function interactiveProduct(p: import("@/lib/shopware/types").Product) {
     available: p.available,
     deliveryTime: p.deliveryTime,
     manufacturer: p.manufacturer,
+    minPurchase: p.minPurchase,
+    maxPurchase: p.maxPurchase,
+    calculatedMaxPurchase: p.calculatedMaxPurchase,
+    purchaseSteps: p.purchaseSteps,
+    childCount: p.childCount,
   };
 }
 type Props = { params: Promise<{ slug: string[] }> };
 export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  let id, product;
   try {
-    const id = await resolveProductId((await params).slug);
-    if (!id) return { robots: { index: false } };
-    const product = await getProduct(id);
-    return pageMetadata(
-      product.translated?.metaTitle || productName(product),
-      productPath(product),
-      plainText(product.translated?.metaDescription),
-    );
-  } catch {
+    id = await resolveProductId(slug);
+    if (id) product = await getProduct(id);
+  } catch (error) {
+    if (error instanceof ShopwareError && error.code === "NOT_FOUND")
+      notFound();
     return { title: "Produkt", robots: { index: false } };
   }
+  if (!product) notFound();
+  if (slug.join("/") !== product.id) permanentRedirect(productPath(product));
+  return productMetadata(product);
 }
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
@@ -80,41 +85,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product || !context) notFound();
   if (slug.join("/") !== product.id) permanentRedirect(productPath(product));
   const name = productName(product);
-  const images = [
-    product.cover?.media,
-    ...(product.media?.map((m) => m.media) || []),
-  ]
-    .filter((m): m is NonNullable<typeof m> => !!m)
-    .filter(
-      (m, index, list) =>
-        list.findIndex((other) => other.url === m.url) === index,
-    );
-  const url = new URL(productPath(product), siteUrl()).href;
-  const structured = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name,
-    sku: product.productNumber,
-    image: images.map((m) => m.url),
-    ...(product.manufacturer?.name
-      ? { brand: { "@type": "Brand", name: product.manufacturer.name } }
-      : {}),
-    ...(product.calculatedPrice
-      ? {
-          offers: {
-            "@type": "Offer",
-            url,
-            price: product.calculatedPrice.unitPrice,
-            priceCurrency: context.currency.isoCode,
-            ...(typeof product.available === "boolean"
-              ? {
-                  availability: `https://schema.org/${product.available ? "InStock" : "OutOfStock"}`,
-                }
-              : {}),
-          },
-        }
-      : {}),
-  };
+  const structured = productSchema(product, context.currency.isoCode);
   return (
     <>
       <Container>
@@ -128,6 +99,11 @@ export default async function ProductPage({ params }: Props) {
         currency={context.currency.isoCode}
         taxState={context.taxState}
         description={plainText(product.translated?.description) || ""}
+        recommendations={
+          <Suspense fallback={null}>
+            <RecommendationSection sourceIds={[product.id]} />
+          </Suspense>
+        }
         imageDownloads={<ProductDownloads product={product} />}
       >
         {approvedTextures[product.id] && (
@@ -139,27 +115,12 @@ export default async function ProductPage({ params }: Props) {
         )}
         <ProductResources product={product} />
       </ProductExperience>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(structured) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              {
-                "@type": "ListItem",
-                position: 1,
-                name: "Produkte",
-                item: new URL("/produkte", siteUrl()).href,
-              },
-              { "@type": "ListItem", position: 2, name, item: url },
-            ],
-          }),
-        }}
+      <JsonLd data={structured} />
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Produkte", path: "/produkte" },
+          { name, path: productPath(product) },
+        ])}
       />
     </>
   );

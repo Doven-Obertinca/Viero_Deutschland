@@ -1,3 +1,4 @@
+import { productImage } from "../shopware/media";
 import { applicationFacets } from "./applications";
 import type { Product } from "../shopware/types";
 import { productName, productPath } from "../shopware/urls";
@@ -94,7 +95,7 @@ export function buildCatalog(products: Product[]): CatalogItem[] {
         id: product.id,
         name: productName(parent),
         href: productPath(product),
-        image: product.cover?.media?.url || parent.cover?.media?.url,
+        image: productImage(product) ?? undefined,
         alt: product.cover?.media?.alt || productName(parent),
         price: product.calculatedPrice?.unitPrice,
         available: product.available,
@@ -116,7 +117,7 @@ export function buildCatalog(products: Product[]): CatalogItem[] {
       name: productName(parent),
       href: productPath(parent),
       image:
-        parent.cover?.media?.url ||
+        productImage(parent) ||
         variants.find((variant) => variant.image)?.image,
       alt: parent.cover?.media?.alt || productName(parent),
       price: prices.length ? Math.min(...prices) : undefined,

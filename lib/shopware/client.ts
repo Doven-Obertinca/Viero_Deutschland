@@ -23,8 +23,9 @@ export async function storeRequest<T>(
   schema: z.ZodType<T>,
   options: {
     body?: unknown;
+    readContextToken?: boolean;
     contextToken?: string;
-    method?: "GET" | "POST";
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
   } = {},
 ): Promise<T> {
   let config;
@@ -75,6 +76,10 @@ export async function storeRequest<T>(
       response.status,
     );
   try {
+    if (options.readContextToken) {
+      const token = response.headers.get("sw-context-token");
+      if (token) return schema.parse({ contextToken: token });
+    }
     return schema.parse(await response.json());
   } catch {
     throw new ShopwareError("RESPONSE");

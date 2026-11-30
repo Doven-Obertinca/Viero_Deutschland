@@ -47,3 +47,15 @@ test("variant price belongs to the full colour and size combination", () => {
     undefined,
   );
 });
+
+test("missing variant options never substitute an unrelated sibling price", () => {
+  const variants = [
+    {
+      id: "sibling",
+      productNumber: "OTHER",
+      calculatedPrice: { unitPrice: 99 },
+      options: [],
+    },
+  ];
+  assert.equal(matchingVariant(variants, {}), undefined);
+});

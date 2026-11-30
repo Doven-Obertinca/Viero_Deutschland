@@ -24,8 +24,6 @@
   grid-column: 4 / 13;
   margin: 0;
   font-size: clamp(3rem, 7.6vw, 9rem);
-  line-height: 0.98;
-  letter-spacing: -0.065em;
 }
 .opening h2 span {
   display: block;

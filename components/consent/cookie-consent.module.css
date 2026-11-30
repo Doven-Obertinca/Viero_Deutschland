@@ -56,8 +56,6 @@
 }
 .banner h2 {
   font-size: 1.65rem;
-  font-weight: 400;
-  letter-spacing: -0.04em;
   margin: 0 0 0.75rem;
 }
 .banner p:not(.eyebrow) {
@@ -101,8 +99,6 @@
 }
 .dialog h2 {
   font-size: clamp(1.6rem, 4vw, 2.6rem);
-  line-height: 1.1;
-  letter-spacing: -0.045em;
   margin: 0;
 }
 .dialog header > button {

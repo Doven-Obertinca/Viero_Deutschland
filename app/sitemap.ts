@@ -1,3 +1,8 @@
+import { getContext } from "@/lib/shopware/context";
+import { publicCategory } from "@/lib/seo/policy";
+import { enumerateSitemapProducts } from "@/lib/seo/sitemap";
+import { productImages } from "@/lib/shopware/media";
+import { publishedArticles } from "@/lib/seo/editorial";
 import {
   contactCategoryId,
   contactFooterCategoryId,
@@ -26,13 +31,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     aboutPath,
     academyPath,
     contactPath,
+    ...publishedArticles().map((article) => `/ratgeber/${article.slug}`),
   ];
-  try {
-    const categories = await getCategories();
+  const images = new Map<string, string[]>();
+  {
+    const [categories, context] = await Promise.all([
+      getCategories(),
+      getContext(),
+    ]);
+    const root = context.salesChannel.navigationCategoryId;
     paths.push(
       ...categories.elements
         .filter(
           (c) =>
+            publicCategory(c) &&
+            c.id !== root &&
+            (c.parentId === root || c.path?.split("|").includes(root)) &&
             c.id !== aboutCategoryId &&
             c.id !== aboutFooterCategoryId &&
             c.id !== academyCategoryId &&
@@ -42,21 +56,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         )
         .map((c) => `/kategorie/${c.id}`),
     );
-    let page = 1;
-    while (page <= 2000) {
-      const products = await getProducts(page);
-      paths.push(...products.elements.map(productPath));
-      if (
-        products.elements.length < 24 ||
-        (products.total !== undefined && page * 24 >= products.total)
-      )
-        break;
-      page++;
+    const products = await enumerateSitemapProducts(getProducts);
+    for (const product of products) {
+      const path = productPath(product);
+      paths.push(path);
+      images.set(
+        path,
+        productImages(product).map((image) => image.url),
+      );
     }
-  } catch {
-    /* Never fabricate catalog entries when the Store API is unavailable. */
   }
+  if (paths.length > 50000)
+    throw new Error("Sitemap must be split before exceeding 50,000 URLs");
   return [...new Set(paths)].map((path) => ({
     url: new URL(path, siteUrl()).href,
+    ...(images.get(path)?.length ? { images: images.get(path) } : {}),
   }));
 }

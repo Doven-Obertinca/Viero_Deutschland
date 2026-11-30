@@ -1,4 +1,7 @@
 "use client";
+import { CartSubmit } from "./cart-submit";
+import { changeCart } from "@/app/warenkorb/actions";
+import { productImages } from "@/lib/shopware/media";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useRef, type ReactNode, type CSSProperties } from "react";
@@ -22,6 +25,7 @@ export function ProductExperience({
   description,
   children,
   imageDownloads,
+  recommendations,
 }: {
   product: Product;
   variants: Product[];
@@ -30,6 +34,7 @@ export function ProductExperience({
   description: string;
   children?: ReactNode;
   imageDownloads?: ReactNode;
+  recommendations?: ReactNode;
 }) {
   const initial = product.parentId
     ? product
@@ -59,19 +64,7 @@ export function ProductExperience({
     .flatMap(([, options]) => options)
     .find((o) => Object.values(chosen).includes(o.id));
   const preview = colourPreview(selectedColour);
-  const images = [
-    selected.cover?.media,
-    ...(selected.media || []).map((m) => m.media),
-    product.cover?.media,
-    ...(product.media || []).map((m) => m.media),
-  ]
-    .filter(
-      (m): m is NonNullable<typeof m> =>
-        !!m &&
-        (!m.mimeType || m.mimeType.startsWith("image/")) &&
-        !/\.(?:pdf|mp4|webm)(?:\?|$)/i.test(m.url),
-    )
-    .filter((m, i, a) => a.findIndex((other) => other.url === m.url) === i);
+  const images = productImages(selected);
   const activeImage = images[imageIndex] || images[0];
   function choose(group: string, option: ProductOption) {
     const next = { ...chosen, [group]: option.id };
@@ -245,6 +238,32 @@ export function ProductExperience({
             <ProductBadge product={selected} />
             <p className={styles.sku}>ART. {selected.productNumber}</p>
           </div>
+          <form action={changeCart} className="purchase-controls">
+            <input type="hidden" name="mode" value="add" />
+            <input type="hidden" name="id" value={selected.id} />
+            <label>
+              Menge{" "}
+              <input
+                key={selected.id}
+                name="quantity"
+                type="number"
+                min={Number(selected.minPurchase) || 1}
+                step={Number(selected.purchaseSteps) || 1}
+                max={
+                  typeof selected.calculatedMaxPurchase === "number"
+                    ? selected.calculatedMaxPurchase
+                    : typeof selected.maxPurchase === "number"
+                      ? selected.maxPurchase
+                      : undefined
+                }
+                defaultValue={Number(selected.minPurchase) || 1}
+                required
+              />
+            </label>
+            <CartSubmit
+              disabled={selected.available === false || !!selected.childCount}
+            />
+          </form>
           <Link className={styles.enquire} href="/showroom#beratung">
             Materialberatung anfragen
           </Link>
@@ -303,6 +322,15 @@ export function ProductExperience({
           </div>
         </dialog>
       </article>
+      {selected.id === product.id ? (
+        <div className={styles.recommendations}>{recommendations}</div>
+      ) : (
+        <div className={styles.recommendations}>
+          <Link href={productPath(selected)}>
+            Projektbegleitung für diese Ausführung ansehen
+          </Link>
+        </div>
+      )}
       {children}
     </ProductSelection.Provider>
   );

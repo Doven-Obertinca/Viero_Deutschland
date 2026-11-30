@@ -14,9 +14,7 @@
 
 .country {
   display: block;
-  font-family: Arial, "Helvetica Neue", sans-serif;
   font-size: 0.55rem;
-  font-weight: 700;
   letter-spacing: 0.3em;
   line-height: 1;
   color: var(--viero-black);
@@ -24,9 +22,7 @@
 
 .credit {
   display: block;
-  font-family: Arial, "Helvetica Neue", sans-serif;
   font-size: 0.45rem;
-  font-weight: 400;
   letter-spacing: 0.12em;
   line-height: 1.2;
   color: var(--viero-grey);

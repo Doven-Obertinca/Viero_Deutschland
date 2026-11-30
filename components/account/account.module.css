@@ -14,7 +14,6 @@
 }
 .accountText {
   font-size: 0.58rem;
-  font-weight: 600;
   letter-spacing: 0.13em;
 }
 .accountIcon {
@@ -23,12 +22,12 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--viero-green) 18%, transparent);
-  background: color-mix(in srgb, var(--viero-green) 10%, white);
+  border: 1px solid transparent;
+  background: transparent;
   transition: background 220ms ease;
 }
 .accountMenu summary:hover .accountIcon {
-  background: color-mix(in srgb, var(--viero-green) 22%, white);
+  background: transparent;
 }
 .dropdown {
   position: absolute;
@@ -190,7 +189,6 @@
 }
 .registerPrompt a {
   color: var(--viero-green);
-  font-weight: 600;
 }
 .profile dt {
   font-size: 0.7rem;
@@ -263,4 +261,12 @@
   .accountText {
     display: none;
   }
+}
+
+:global(.header[data-scrolled]) .accountIcon {
+  border-color: rgb(255 250 245 / 45%);
+  background: transparent;
+}
+:global(.header[data-scrolled]) .accountMenu summary .accountIcon svg {
+  color: #fffaf5;
 }

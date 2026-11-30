@@ -2,11 +2,12 @@
 import { useActionState, useState } from "react";
 import { signIn } from "@/app/konto/actions";
 import styles from "./account.module.css";
-export function LoginForm() {
+export function LoginForm({ checkout = false }: { checkout?: boolean }) {
   const [state, action, pending] = useActionState(signIn, {});
   const [showPassword, setShowPassword] = useState(false);
   return (
     <form action={action} className={styles.form}>
+      <input type="hidden" name="weiter" value={checkout ? "kasse" : ""} />
       {state.error && (
         <p className={styles.error} role="alert" id="login-error">
           {state.error}

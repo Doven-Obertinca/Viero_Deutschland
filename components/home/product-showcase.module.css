@@ -1,5 +1,5 @@
 .section {
-  padding-bottom: clamp(3rem, 6vw, 6rem);
+  padding-bottom: clamp(1rem, 2vw, 2rem);
 }
 .intro {
   padding-top: clamp(5rem, 10vw, 10rem);
@@ -101,10 +101,7 @@
   max-width: 480px;
 }
 .caption h3 {
-  font-weight: 400;
   font-size: clamp(2rem, 4vw, 3.4rem);
-  line-height: 1.05;
-  letter-spacing: -0.045em;
   margin: 0 0 0.8rem;
   overflow-wrap: anywhere;
 }
@@ -259,7 +256,6 @@
   }
   .caption h3 {
     font-size: clamp(1.15rem, 1.7vw, 2rem);
-    letter-spacing: -0.03em;
     margin-bottom: 0.35rem;
   }
   .caption p {
@@ -366,7 +362,6 @@
   .caption .applications {
     display: block;
     font-size: 0.65rem;
-    font-weight: 600;
     letter-spacing: 0.04em;
     margin-bottom: 0.65rem;
     color: white;
@@ -380,7 +375,6 @@
   }
 }
 .applications {
-  font-weight: 600;
   color: var(--viero-green);
 }
 

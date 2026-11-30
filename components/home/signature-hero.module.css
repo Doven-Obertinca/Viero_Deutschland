@@ -25,6 +25,7 @@
   height: 100%;
   margin: auto;
   isolation: isolate;
+  container-type: inline-size;
   z-index: 1;
 }
 .circle {
@@ -89,14 +90,12 @@
 }
 .title {
   position: absolute;
-  left: 70%;
+  right: 5%;
   top: 46%;
+  width: 27%;
   margin: 0;
   z-index: 2;
-  font-size: clamp(3.5rem, 7.2vw, 8.5rem);
-  line-height: 1.03;
-  letter-spacing: -0.065em;
-  font-weight: 700;
+  font-size: min(5.2cqw, 5.85rem);
   pointer-events: none;
 }
 .title span {
@@ -157,7 +156,6 @@
   backdrop-filter: blur(16px) saturate(150%);
   text-decoration: none;
   font-size: 0.8rem;
-  font-weight: 600;
   letter-spacing: 0.01em;
   animation: copy-enter 700ms 1040ms cubic-bezier(0.16, 1, 0.3, 1) both;
   white-space: nowrap;
@@ -339,9 +337,10 @@
     left: var(--frame-left);
   }
   .title {
-    left: 74%;
+    right: 5%;
     top: 42%;
-    font-size: 6vw;
+    width: 29%;
+    font-size: 5.5cqw;
   }
   .copy {
     left: 7.5%;
@@ -368,27 +367,38 @@
 }
 @media (max-width: 640px) {
   .geometry {
-    --frame-width: 82vw;
-    --frame-left: 40%;
-    --frame-top: 39%;
+    --frame-width: min(72vw, 40svh);
+    --frame-left: 44%;
+    --frame-top: 34%;
   }
   .circle {
-    width: 82vw;
-    top: 39%;
+    width: var(--frame-width);
+    top: var(--frame-top);
     left: var(--frame-left);
   }
   .artwork {
-    width: 70vw;
-    top: 39%;
+    width: calc(var(--frame-width) * 0.86);
+    top: var(--frame-top);
     left: var(--frame-left);
   }
   .title {
-    left: 49%;
-    top: calc(var(--frame-top) + var(--frame-width) * 0.5 + 2px);
-    font-size: 9vw;
+    left: 7.5%;
+    right: 7.5%;
+    width: auto;
+    top: calc(var(--frame-top) + var(--frame-width) * 0.5 + 1rem);
+    font-size: 8cqw;
+  }
+  .title span {
+    display: inline;
+    white-space: normal;
+  }
+  .title span + span::before {
+    content: " ";
   }
   .copy {
-    top: 71%;
+    top: calc(
+      var(--frame-top) + var(--frame-width) * 0.5 + 1rem + 8.4cqw + 1.25rem
+    );
     width: 85%;
   }
   .description {

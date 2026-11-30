@@ -1,7 +1,9 @@
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 export default function Loading() {
   return (
-    <p className="container section" role="status">
-      Inhalte werden geladen …
-    </p>
+    <LoadingIndicator
+      variant="page"
+      label="Ihre Materialwelt wird vorbereitet"
+    />
   );
 }

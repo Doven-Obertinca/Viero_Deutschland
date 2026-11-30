@@ -19,21 +19,23 @@ export const getProducts = cache((page = 1) =>
     body: {
       limit: 24,
       page,
+      sort: [{ field: "id", order: "ASC" }],
       "total-count-mode": 1,
       associations: productAssociations,
     },
   }),
 );
-export const getProduct = cache(
-  async (id: string) =>
+export const getProductInContext = cache(
+  async (id: string, contextToken?: string) =>
     (
       await storeRequest(
         `/product/${id}`,
         z.object({ product: productSchema }),
-        { body: { associations: productAssociations } },
+        { contextToken, body: { associations: productAssociations } },
       )
     ).product,
 );
+export const getProduct = cache((id: string) => getProductInContext(id));
 export const getVariants = cache((parentId: string) =>
   storeRequest("/product", productListSchema, {
     body: {
@@ -69,4 +71,16 @@ export const getCatalogProducts = cache(async () => {
       throw new Error("Catalogue pagination did not advance");
   }
   return [...products.values()];
+});
+
+// Request-scoped memoization only: prices must stay in the current customer context.
+export const getProductsByIds = cache(async (idsKey: string) => {
+  const ids = [...new Set(idsKey.split(","))].filter((id) =>
+    /^[a-f0-9]{32}$/i.test(id),
+  );
+  if (!ids.length) return [];
+  const result = await storeRequest("/product", productListSchema, {
+    body: { ids, limit: ids.length, associations: productAssociations },
+  });
+  return result.elements;
 });

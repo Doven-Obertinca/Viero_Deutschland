@@ -48,6 +48,8 @@ export function matchingVariant(
   variants: Product[],
   chosen: Record<string, string>,
 ) {
+  // Missing option data must not silently select the first sibling and its price.
+  if (!Object.keys(chosen).length) return undefined;
   return variants.find((variant) =>
     Object.entries(chosen).every(([group, id]) =>
       variant.options?.some(
