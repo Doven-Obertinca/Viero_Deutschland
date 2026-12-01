@@ -1,0 +1,17 @@
+{
+  "targetMonth": "2027-01",
+  "checks": {
+    "hostingAndBackendRouting": { "passed": false, "evidence": "" },
+    "stagingCheckoutAndChannelIsolation": { "passed": false, "evidence": "" },
+    "businessApprovalAndInvoiceBackendRules": {
+      "passed": false,
+      "evidence": ""
+    },
+    "paymentsAndBankDetails": { "passed": false, "evidence": "" },
+    "confirmationRecoveryAndOrderEmails": { "passed": false, "evidence": "" },
+    "inventoryInvoicesAndFulfillment": { "passed": false, "evidence": "" },
+    "concurrencyAndTimeoutReconciliation": { "passed": false, "evidence": "" },
+    "legalContentAndMobileCheckout": { "passed": false, "evidence": "" },
+    "backupsRollbackAndOberflaechenwelt": { "passed": false, "evidence": "" }
+  }
+}

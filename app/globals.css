@@ -1,4 +1,12 @@
 /* VIERO — Global design tokens */
+.preview-notice {
+  padding: 0.6rem 1rem;
+  background: #2d2926;
+  color: #fff;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
 :root {
   --surface-hero: #d6d5d0;
   --surface-material: color-mix(in srgb, var(--viero-grey) 9%, transparent);
@@ -274,7 +282,7 @@ small {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid transparent;
+  border-bottom: 0;
   gap: 2rem;
 }
 .wordmark {
@@ -605,8 +613,13 @@ body:has(.signature-hero) .header {
   padding-inline: 7.5%;
 }
 .header[data-scrolled] {
-  background: rgb(62 50 58 / 76%);
-  border-bottom-color: rgb(255 250 245 / 25%);
+  background: linear-gradient(
+    to bottom,
+    rgb(110 101 106 / 58%) 0%,
+    rgb(110 101 106 / 40%) 65%,
+    rgb(110 101 106 / 0%) 100%
+  );
+  border-bottom-color: transparent;
 }
 :is(.header[data-scrolled], body:has([data-fullscreen-hero]) .header)
   .wordmark

@@ -21,8 +21,10 @@ import { getCategories } from "@/lib/shopware/categories";
 import { productPath } from "@/lib/shopware/urls";
 import { siteUrl } from "@/lib/seo";
 import { visualizerPath } from "@/lib/visualizer/model";
+import { releasePolicy } from "@/lib/release";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (releasePolicy().preview) return [];
   const paths = [
     "/",
     "/produkte",

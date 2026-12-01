@@ -40,6 +40,7 @@ import { Footer } from "@/components/layout/footer";
 import { siteUrl } from "@/lib/seo";
 
 import "./globals.css";
+import { releasePolicy } from "@/lib/release";
 
 const SITE_NAME = "Viero Deutschland";
 
@@ -114,6 +115,13 @@ export default function RootLayout({
         </a>
 
         <CartMutationProvider>
+          {releasePolicy().preview && (
+            <aside className="preview-notice" aria-label="Vorschau">
+              {releasePolicy().writes
+                ? "Testumgebung · Nur Testbestellungen und Testanfragen."
+                : "Private Vorschau · Bestellungen und Anfragen sind noch nicht freigeschaltet."}
+            </aside>
+          )}
           <Header />
 
           <main id="main">{children}</main>

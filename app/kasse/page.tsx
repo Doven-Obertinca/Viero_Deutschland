@@ -13,6 +13,7 @@ import { canPurchase, getCustomer } from "@/lib/shopware/account";
 import { getContext } from "@/lib/shopware/context";
 import { getCart, money } from "@/lib/shopware/cart";
 import { order } from "../warenkorb/actions";
+import { releasePolicy } from "@/lib/release";
 
 const checkoutSteps = [
   { number: 1, label: "Adresse" },
@@ -513,7 +514,12 @@ export default async function Checkout({
 
                 {/* CHECKOUT ACTION */}
 
-                {review && (
+                {!releasePolicy().writes && (
+                  <p role="status">
+                    Vorschau: Bestellungen sind noch nicht freigeschaltet.
+                  </p>
+                )}
+                {review && releasePolicy().writes && (
                   <form
                     className="viero-checkout-submit purchase-controls"
                     action={order}

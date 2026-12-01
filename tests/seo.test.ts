@@ -1,3 +1,4 @@
+import { mockLiveRelease } from "./release-fixture";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { metadata, productMetadata, siteUrl, jsonLd } from "../lib/seo";
@@ -205,7 +206,8 @@ test("sitemap enumeration refuses repeated, incomplete, oversized and unavailabl
   );
 });
 
-test("private commerce routes have HTTP noindex and private no-store without changing handlers", async () => {
+test("private commerce routes have HTTP noindex and private no-store without changing handlers", async (t) => {
+  mockLiveRelease(t);
   for (const path of [
     "/konto",
     "/konto/anmelden",
@@ -471,7 +473,8 @@ test("Merchant preview preserves variant identities, requires gross verified dat
   );
 });
 
-test("real sitemap route includes images and listing CMS categories, excludes aliases and footer trees", async () => {
+test("real sitemap route includes images and listing CMS categories, excludes aliases and footer trees", async (t) => {
+  mockLiveRelease(t);
   const { default: sitemap } = await import("../app/sitemap");
   const previousFetch = globalThis.fetch;
   const previousUrl = process.env.SHOPWARE_STORE_API_URL;

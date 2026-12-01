@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts",
     "shopware:check": "node --env-file-if-exists=.env.local scripts/check-shopware.mjs",
+    "release:check": "node --env-file-if-exists=.env.local --import tsx scripts/release-check.ts",
+    "release:smoke": "node scripts/preview-smoke.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "shopware:verify": "node --env-file=.env.local --conditions=react-server --import tsx scripts/verify-shopware.ts",

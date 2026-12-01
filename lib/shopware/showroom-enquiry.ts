@@ -2,6 +2,9 @@ import "server-only";
 import { shopwareConfig } from "./config";
 import { cmsText } from "../home/showroom-content";
 import type { ShowroomFormDefinition } from "../home/showroom-form";
+import { releasePolicy } from "../release";
+import { storeRequest } from "./client";
+import { z } from "zod";
 
 export type EnquiryState = {
   success?: string;
@@ -52,9 +55,22 @@ export async function deliverEnquiry(
   values: Record<string, string>,
   pageUrl: string,
 ): Promise<EnquiryState> {
+  if (!releasePolicy().writes)
+    return { error: "Vorschau: Anfragen werden noch nicht versendet.", values };
   const origin = new URL(shopwareConfig().url).origin;
   if (new URL(pageUrl).origin !== origin)
     return { error: "Die Anfrage ist derzeit nicht verfügbar.", values };
+  try {
+    const context = await storeRequest(
+      "/context",
+      z.object({ salesChannel: z.object({ id: z.string() }) }),
+      { method: "GET", contextToken: "" },
+    );
+    if (context.salesChannel.id !== releasePolicy().expectedChannel)
+      return { error: "Die Anfrage ist derzeit nicht verfügbar.", values };
+  } catch {
+    return { error: "Die Anfrage ist derzeit nicht verfügbar.", values };
+  }
   const cookies = new Map<string, string>();
   function remember(response: Response) {
     for (const cookie of response.headers.getSetCookie()) {

@@ -1,3 +1,4 @@
+import { mockLiveRelease } from "./release-fixture";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -163,7 +164,8 @@ test("shared enquiry validation checks consent, contact, numeric area and spam f
     );
   assert.match(formatTintEnquiry(tintEnquirySchema.parse(values)), /12,5 m²/);
 });
-test("enquiry uses native CMS delivery and requires explicit backend success; no real email is sent", async () => {
+test("enquiry uses native CMS delivery and requires explicit backend success; no real email is sent", async (t) => {
+  mockLiveRelease(t);
   const original = globalThis.fetch,
     previous = process.env.SHOPWARE_STORE_API_URL,
     previousKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
@@ -172,6 +174,10 @@ test("enquiry uses native CMS delivery and requires explicit backend success; no
   const calls: { url: string; body?: FormData }[] = [];
   globalThis.fetch = async (input, init) => {
     const url = String(input);
+    if (url.endsWith("/store-api/context"))
+      return Response.json({
+        salesChannel: { id: "01907421f12572c39efe08062d1036d5" },
+      });
     calls.push({
       url,
       body: init?.body instanceof FormData ? init.body : undefined,

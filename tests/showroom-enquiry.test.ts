@@ -66,6 +66,17 @@ test("enquiry validates backend-required fields, email, configured options, priv
   assert.ok(validateEnquiry(definition, file).errors?.Name);
 });
 test("native Shopware form redirect and anonymous cookies stay server-side; success requires confirmation", async () => {
+  const releaseVars = [
+    "VIERO_RELEASE_MODE",
+    "SHOPWARE_ENVIRONMENT",
+    "VIERO_STAGING_WRITES",
+    "SHOPWARE_EXPECTED_CHANNEL_ID",
+  ];
+  const releaseSaved = releaseVars.map((k) => process.env[k]);
+  process.env.VIERO_RELEASE_MODE = "staging";
+  process.env.SHOPWARE_ENVIRONMENT = "staging";
+  process.env.VIERO_STAGING_WRITES = "true";
+  process.env.SHOPWARE_EXPECTED_CHANNEL_ID = "a".repeat(32);
   const old = globalThis.fetch,
     oldUrl = process.env.SHOPWARE_STORE_API_URL,
     oldKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
@@ -74,6 +85,8 @@ test("native Shopware form redirect and anonymous cookies stay server-side; succ
   try {
     let calls = 0;
     globalThis.fetch = async (url, options) => {
+      if (String(url).endsWith("/store-api/context"))
+        return Response.json({ salesChannel: { id: "a".repeat(32) } });
       calls++;
       if (calls === 1) {
         assert.equal(String(url), "https://shop.example/Showroom/");
@@ -137,6 +150,10 @@ test("native Shopware form redirect and anonymous cookies stay server-side; succ
         .error,
     );
   } finally {
+    releaseVars.forEach((key, i) => {
+      if (releaseSaved[i] === undefined) delete process.env[key];
+      else process.env[key] = releaseSaved[i];
+    });
     globalThis.fetch = old;
     if (oldUrl === undefined) delete process.env.SHOPWARE_STORE_API_URL;
     else process.env.SHOPWARE_STORE_API_URL = oldUrl;

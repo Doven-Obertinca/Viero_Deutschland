@@ -22,6 +22,7 @@ const hosts = new Set([
 if (process.env.SHOPWARE_STORE_API_URL)
   hosts.add(new URL(process.env.SHOPWARE_STORE_API_URL).hostname);
 const config: NextConfig = {
+  output: "standalone",
   images: {
     qualities: [75, 90],
     remotePatterns: [...hosts].map((hostname) => ({

@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { shopwareConfig } from "./config";
 import { readSessionToken } from "./session";
+import { previewRequestAllowed, releasePolicy } from "../release";
 export class ShopwareError extends Error {
   constructor(
     public code:
@@ -29,12 +30,37 @@ export async function storeRequest<T>(
   } = {},
 ): Promise<T> {
   let config;
+  const release = releasePolicy();
+  const method = options.method ?? "POST";
+  if (!release.writes && !previewRequestAllowed(path, method))
+    throw new ShopwareError("CONFIGURATION");
   try {
     config = shopwareConfig();
   } catch {
     throw new ShopwareError("CONFIGURATION");
   }
   const contextToken = options.contextToken ?? (await readSessionToken());
+  // Verify the actual key's channel before any persistent mutation. A hostname
+  // or an environment label alone is not proof of channel identity.
+  if (!previewRequestAllowed(path, method)) {
+    let channel: unknown;
+    try {
+      const context = await fetch(`${config.url}/context`, {
+        headers: {
+          "sw-access-key": config.key,
+          ...(contextToken ? { "sw-context-token": contextToken } : {}),
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!context.ok) throw new Error("Unavailable context");
+      channel = (await context.json()).salesChannel?.id;
+    } catch {
+      throw new ShopwareError("CONFIGURATION");
+    }
+    if (channel !== release.expectedChannel)
+      throw new ShopwareError("CONFIGURATION");
+  }
   let response: Response;
   try {
     response = await fetch(`${config.url}${path}`, {
