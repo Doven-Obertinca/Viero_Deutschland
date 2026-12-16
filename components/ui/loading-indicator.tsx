@@ -21,7 +21,7 @@ export function LoadingIndicator({
       <div className={styles.copy}>
         {variant !== "inline" && (
           <p className={styles.brand}>
-            Viero Germany <span>by DRADOG</span>
+            Viero Germany <span>by Oberflächenwelt</span>
           </p>
         )}
         <p className={styles.label}>{label}</p>

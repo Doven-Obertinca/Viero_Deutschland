@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styles from "./signature-hero.module.css";
+import { HeroFilm } from "./hero-film";
 
 type StoryProduct = {
   id: string;
@@ -69,6 +70,7 @@ export function ProductStory({ products }: { products: StoryProduct[] }) {
       aria-label="Viero Materialwelten"
     >
       <div className={styles.sticky}>
+        <HeroFilm />
         <div className={styles.stage}>
           <div className={styles.circle} aria-hidden="true" />
           <div className={styles.copy}>

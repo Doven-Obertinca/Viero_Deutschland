@@ -5,34 +5,9 @@ import { academyPath } from "@/lib/content/academy-route";
 import { aboutPath } from "@/lib/content/about-route";
 import { NextResponse, type NextRequest } from "next/server";
 import { releasePolicy } from "@/lib/release";
-import { previewAuthorized } from "@/lib/preview-access";
 // Block diagnostics before rendering/streaming so production always returns HTTP 404.
 export async function proxy(request: NextRequest) {
   const release = releasePolicy();
-  if (release.preview && process.env.NODE_ENV === "production") {
-    const configured = !!(
-      process.env.VIERO_PREVIEW_USER && process.env.VIERO_PREVIEW_PASSWORD
-    );
-    if (!configured || !previewAuthorized(request.headers.get("authorization")))
-      return new NextResponse(
-        configured
-          ? "Private Viero preview"
-          : "Viero preview is not configured",
-        {
-          status: configured ? 401 : 503,
-          headers: {
-            ...(configured
-              ? {
-                  "WWW-Authenticate":
-                    'Basic realm="Viero preview", charset="UTF-8"',
-                }
-              : {}),
-            "Cache-Control": "private, no-store",
-            "X-Robots-Tag": "noindex, nofollow, noarchive",
-          },
-        },
-      );
-  }
   // Resolve legacy product aliases before streaming, preserving a true permanent
   // redirect status without reading an authenticated customer's session.
   if (request.nextUrl.pathname.startsWith("/produkt/")) {

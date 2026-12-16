@@ -15,7 +15,7 @@ export function BrandLogo() {
       />
       <span className={styles.subtitle}>
         <span className={styles.country}>GERMANY</span>
-        <span className={styles.credit}>by DRADOG</span>
+        <span className={styles.credit}>by Oberflächenwelt</span>
       </span>
     </span>
   );

@@ -24,7 +24,7 @@ export function WallFinishesDisplay({
 }) {
   return (
     <WallFinishesCarousel>
-      {items.map((item, index) => {
+      {items.map((item) => {
         return (
           <article key={item.id} className={styles.card} data-product={item.id}>
             <Link
@@ -40,10 +40,11 @@ export function WallFinishesDisplay({
               />
             </Link>
             <div className={styles.details}>
-              <div className={styles.cardTop}>
-                <span>0{index + 1} / VIERO</span>
-                {item.bestseller && <span>Bestseller</span>}
-              </div>
+              {item.bestseller && (
+                <div className={styles.cardTop}>
+                  <span>Bestseller</span>
+                </div>
+              )}
               <h3>
                 <Link href={item.href} prefetch={false}>
                   {item.name}

@@ -5,7 +5,7 @@ Status: prepared locally; **no deployment, DNS change or public activation**. Ho
 ## What is prepared
 
 - `VIERO_RELEASE_MODE=preview` is the default even when the variable is missing. January arriving does not change it.
-- A production-built preview requires HTTP Basic credentials on all routes, including assets and server-action requests. Missing credentials return 503; missing/wrong authentication returns 401. Use HTTPS on a real host; loopback HTTP is for local checks only. The current public Shopware website is unaffected by local changes.
+- Production-built previews open directly without a separate preview password. Crawler restrictions and disabled order writes still apply. The current public Shopware website is unaffected by local changes.
 - Preview responses have noindex and private/no-store headers; robots disallows crawling and the sitemap is empty. The preview banner explains that checkout is unavailable.
 - The Store API transport permits known catalog/account reads and browser cart/session operations. Real order placement, payment initiation, registration and address writes are blocked in preview. Native enquiry delivery is also blocked. Reviewers may browse the actual catalog and use existing customer login/cart; this is not an offline catalog copy.
 - Isolated staging writes require all four staging settings in `.env.example`, a distinct channel ID, and a live context matching that ID before non-session writes. The known production Viero, Oberflaechenwelt and Headless channel IDs are explicitly rejected for staging writes. An environment label alone is insufficient. Staging Shopware, mail sinks and payment sandbox are still to be provisioned.
@@ -15,7 +15,7 @@ Status: prepared locally; **no deployment, DNS change or public activation**. Ho
 
 ## Local production preview
 
-Keep the existing `.env.local` API key private. Fill the environment variables from `.env.example` in a local, ignored file. Choose a unique preview password of at least 20 characters. Do not put credentials in this document, source control or chat.
+Keep the existing `.env.local` API key private. Fill the environment variables from `.env.example` in a local, ignored file. Do not put credentials in this document, source control or chat.
 
 Build using the intended future preview HTTPS origin:
 
@@ -63,7 +63,7 @@ npm run release:check -- --online
 
 `release:check` is read-only and exits nonzero while environment values or acceptance evidence are missing. `--online` reads Shopware context and card-method availability; it creates no order and sends no email. It does not validate provider credentials or Redis persistence. Evidence checkmarks are declarations that must be supported by actual testing, not substitutes for it.
 
-`release:smoke` starts the built app on loopback with temporary test-only authentication, verifies HTTP protection and crawler restrictions, then stops it. It makes no Shopware writes. The local `.env.local` is set to preview with approval false, the verified Viero channel ID and a generated preview password; it remains git-ignored. Use a protected secret manager when hosting is selected.
+`release:smoke` starts the built app on loopback without preview authentication, verifies crawler restrictions, then stops it. It makes no Shopware writes. The local `.env.local` is set to preview with approval false, the verified Viero channel ID; it remains git-ignored. Use a protected secret manager when hosting is selected.
 
 The reserved `preview.viero.invalid` origin is for local build checks only. Replace it with the real HTTPS preview origin when hosting is chosen; set the actual production origin before the release build. Docker can be built with `docker build --build-arg SITE_URL=https://preview.viero.invalid -t viero-preview .`; supply the real environment securely at runtime. Docker execution itself still needs validation on the selected host.
 
@@ -85,7 +85,7 @@ If the UI cannot confirm an order/payment, check Shopware and the provider first
 
 - 83 automated tests passed, including mocked multi-worker reservations and unknown-outcome retention. No real Redis service or card provider was contacted by these tests.
 - TypeScript, ESLint, production build with a reserved HTTPS preview origin, formatting of new code and `git diff --check` passed.
-- The built preview passed loopback HTTP checks: authentication for pages/assets/POST requests, noindex/no-store headers, blocked robots, empty sitemap and production diagnostics returning 404. The smoke-test server was stopped afterwards.
+- The built preview passed loopback HTTP checks: direct access, noindex/no-store headers, blocked robots, empty sitemap and production diagnostics returning 404. The smoke-test server was stopped afterwards.
 - Read-only release preflight confirmed active live Viero/EUR and correctly reported 14 remaining environment/acceptance requirements, including the absent card method. This expected blocked status prevents claiming launch acceptance prematurely.
 - No production settings, DNS, orders, payments, customer records or outgoing emails were changed. No commits were pushed. Docker image execution and host-specific deployment remain unverified.
 

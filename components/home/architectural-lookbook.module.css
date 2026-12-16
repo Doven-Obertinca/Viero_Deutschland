@@ -340,3 +340,9 @@
     transition: none;
   }
 }
+
+@media (max-width: 1099px) {
+  .reel {
+    scroll-margin-block-start: calc(var(--header-height) + 2rem);
+  }
+}

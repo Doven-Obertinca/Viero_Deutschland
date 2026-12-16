@@ -5,11 +5,7 @@ import styles from "./architectural-lookbook.module.css";
 
 export function ArchitecturalLookbook() {
   return (
-    <section
-      id="inspiration"
-      className={styles.chapter}
-      aria-labelledby="spaces-title"
-    >
+    <section className={styles.chapter} aria-labelledby="spaces-title">
       <header className={styles.opening}>
         <p className={styles.marker}>04 / INSPIRATION</p>
         <h2 id="spaces-title">
@@ -22,7 +18,7 @@ export function ArchitecturalLookbook() {
         </p>
       </header>
 
-      <ArchitecturalReel className={styles.reel}>
+      <ArchitecturalReel id="inspiration" className={styles.reel}>
         <div className={styles.viewport}>
           <p className={styles.filmLabel} aria-hidden="true">
             VIERO — SPACES / 01—06

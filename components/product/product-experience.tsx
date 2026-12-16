@@ -84,6 +84,7 @@ export function ProductExperience({
     <ProductSelection.Provider value={selected}>
       <article
         className={styles.experience}
+        data-product-experience
         style={
           {
             "--panel-colour": preview.colour,
@@ -152,7 +153,6 @@ export function ProductExperience({
               </div>
             )}
           </div>
-          {imageDownloads}
         </div>
         <div className={styles.swatches}>
           {colourGroups.length ? (
@@ -192,6 +192,9 @@ export function ProductExperience({
             </span>
           )}
         </div>
+        {imageDownloads && (
+          <div className={styles.downloads}>{imageDownloads}</div>
+        )}
         <div className={styles.details}>
           <p className={styles.eyebrow}>
             {product.manufacturer?.name || "VIERO"} / DECORATIVES

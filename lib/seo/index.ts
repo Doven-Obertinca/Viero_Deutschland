@@ -6,7 +6,10 @@ const DEFAULT_DESCRIPTION =
   "Entdecken Sie exklusive italienische Designoberflächen von Viero. Dekorative Wandbeschichtungen, edle Spachteltechniken und hochwertige Materialien für anspruchsvolle Architektur.";
 
 export const siteUrl = (): URL => {
-  const configuredUrl = process.env.SITE_URL;
+  const configuredUrl =
+    process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.SITE_URL;
 
   if (!configuredUrl) {
     if (process.env.NODE_ENV === "production")

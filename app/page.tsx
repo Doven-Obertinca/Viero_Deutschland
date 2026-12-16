@@ -21,7 +21,7 @@ export default function Home() {
     <>
       <ProductSearch items={searchItems} />
       <SignatureHero />
-      <ScrollReveal>
+      <ScrollReveal scrollLinked>
         <VisualizerCampaign
           materials={products
             .then((items) =>
@@ -32,19 +32,17 @@ export default function Home() {
             .catch(() => [])}
         />
       </ScrollReveal>
-      <ScrollReveal>
+      <ScrollReveal scrollLinked>
         <ProductShowcase />
       </ScrollReveal>
-      <ScrollReveal>
+      <ScrollReveal scrollLinked>
         <WallFinishes items={searchItems} products={products} />
-      </ScrollReveal>
-      <ScrollReveal>
         <MaterialCulture />
       </ScrollReveal>
-      <ScrollReveal>
+      <ScrollReveal scrollLinked>
         <ArchitecturalLookbook />
       </ScrollReveal>
-      <ScrollReveal>
+      <ScrollReveal scrollLinked>
         <Showroom />
       </ScrollReveal>
     </>

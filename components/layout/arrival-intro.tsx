@@ -27,7 +27,7 @@ export function ArrivalIntro() {
                 unoptimized
               />
               <div className={styles.byline}>
-                Decoratives <span>by DRADOG</span>
+                Decoratives <span>by Oberflächenwelt</span>
               </div>
             </div>
           </div>

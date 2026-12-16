@@ -8,6 +8,7 @@ import { getFooterContent } from "@/lib/content/footer";
 import { metadata } from "@/lib/seo";
 import { InteriorGallery } from "./interior-gallery";
 import { MaterialStudy } from "./material-study";
+import { HistoryFilm } from "./history-film";
 import { SectionStack } from "./section-stack";
 import styles from "./about.module.css";
 
@@ -15,7 +16,7 @@ const source = "https://viero-deutschland.de/UEber-uns/";
 const heroImage = "/brand/about/iron-3.webp";
 export async function generateMetadata() {
   const about = await getAbout();
-  const base = metadata(about?.title ?? "Über uns", aboutPath);
+  const base = metadata("Viero Geschichte", aboutPath);
   return {
     ...base,
     openGraph: { ...base.openGraph, images: [heroImage] },
@@ -27,41 +28,41 @@ export default async function AboutPage() {
   const [about, footer] = await Promise.all([getAbout(), getFooterContent()]);
   const links = footer.groups.flatMap((group) => group.links);
   const contact = links.find((link) => /^kontakt$/i.test(link.title));
-  const title = about?.title ?? "Über uns";
 
   function richText(html: string) {
     return <CmsRichText html={html} origin={footer.origin} links={links} />;
   }
 
   return (
-    <article className={styles.page}>
-      <header className={styles.hero} data-fullscreen-hero>
-        <div className={styles.heroArt}>
-          <Image
-            src={heroImage}
-            alt="Dunkles Eisenrelief mit feinen metallischen Akzenten im Streiflicht"
-            fill
-            sizes="100vw"
-            quality={90}
-            preload
-          />
+    <article className={styles.page} data-history-page>
+      <header className={`${styles.storyHero} ${styles.cinemaHero}`}>
+        <div className={styles.storyIntro}>
+          <span className={styles.storyEyebrow}>Viero Geschichte</span>
+          <div className={styles.storyWords}>
+            <p className={styles.storyLabel}>
+              Italienische Wurzeln. Eigene Handschrift.
+            </p>
+            <h1>
+              <span>Eine Geschichte, die weitergeht.</span>
+            </h1>
+            <p className={styles.storyDescription}>
+              Ein Raum wird besonders durch die Menschen, die ihn gestalten. Und
+              durch Materialien, die etwas in uns bewegen. Viero verbindet
+              italienische Gestaltungskultur mit handwerklichem Gespür – für
+              Oberflächen mit Tiefe, Charakter und einer ganz eigenen
+              Geschichte.
+            </p>
+            <a className={styles.storyLink} href="#viero-geschichte">
+              <span>Unsere Geschichte entdecken</span>
+            </a>
+          </div>
+          <div className={styles.storySignature}>
+            <span>Material. Handwerk. Gefühl.</span>
+          </div>
         </div>
-        <div className={styles.heroType}>
-          <p className={styles.kicker}>Viero / Deutschland</p>
-          <h1 aria-label={title}>
-            {title.split(/\s+/).map((word, index) => (
-              <span key={index}>
-                <span>{word}</span>
-              </span>
-            ))}
-          </h1>
+        <div className={styles.storyFilm}>
+          <HistoryFilm />
         </div>
-        <a className={styles.scroll} href="#viero-geschichte">
-          <span aria-hidden="true">↓</span> Weiter
-        </a>
-        <span className={styles.folio} aria-hidden="true">
-          01 / 03
-        </span>
       </header>
 
       <SectionStack id="viero-geschichte">
@@ -122,7 +123,7 @@ export default async function AboutPage() {
                         }
                         fill
                         quality={90}
-                        sizes="(max-width: 700px) 88vw, 47vw"
+                        sizes="(max-width: 1024px) 88vw, 47vw"
                       />
                     </div>
                   </section>
@@ -141,7 +142,7 @@ export default async function AboutPage() {
         ) : (
           <div className={styles.unavailable}>
             <p>Die Inhalte sind vorübergehend nicht verfügbar.</p>
-            <a href={source}>Über uns im Viero-Shop ↗</a>
+            <a href={source}>Viero Geschichte im Viero-Shop ↗</a>
           </div>
         )}
         <section

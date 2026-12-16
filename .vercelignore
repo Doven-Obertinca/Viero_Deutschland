@@ -1,0 +1,12 @@
+.env*
+.git
+.next
+node_modules
+.seo-reports
+*.tsbuildinfo
+/*.png
+/*.jpg
+/*.jpeg
+/*.pdf
+Dockerfile
+.dockerignore

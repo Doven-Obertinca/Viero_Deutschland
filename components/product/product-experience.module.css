@@ -1,5 +1,6 @@
 .experience {
   display: grid;
+  min-width: 0;
   grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
   margin: 0 3%;
   min-height: min(900px, 88svh);
@@ -69,6 +70,7 @@
 }
 .swatches {
   position: relative;
+  min-width: 0;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -215,6 +217,7 @@
 }
 .purchase {
   margin-top: 2rem;
+  max-width: 100%;
 }
 .purchase > div > span {
   font-size: 2rem;
@@ -578,6 +581,8 @@
 }
 .imageCaption > span:first-child {
   font-size: 1.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   letter-spacing: -0.03em;
 }
 .imageCaption small {
@@ -675,4 +680,49 @@
   font-size: 0.75rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
+}
+
+@media (max-width: 380px) {
+  :global(body):has(.experience) :global(.wordmark img) {
+    width: 100px;
+  }
+  :global(body):has(.experience) :global(.header-actions) {
+    gap: 0.25rem;
+  }
+  .visual,
+  .details {
+    padding-inline: 1rem;
+  }
+  .detailFoot {
+    flex-wrap: wrap;
+  }
+}
+
+.downloads {
+  min-width: 0;
+  padding: 0 clamp(1.25rem, 2.5vw, 2.75rem) 1.25rem;
+  background: #edf1f4;
+}
+@media (min-width: 761px) {
+  .visual {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .downloads {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .swatches {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .details {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@media (max-width: 760px) {
+  .downloads {
+    padding-inline: 1.25rem;
+  }
 }

@@ -14,7 +14,7 @@
 .chapter {
   max-inline-size: 1800px;
   margin-inline: auto;
-  padding: clamp(1.5rem, 3vw, 3rem) 7.5% clamp(4rem, 7vw, 7rem);
+  padding: 1rem 7.5% clamp(4rem, 7vw, 7rem);
   container-type: inline-size;
 }
 .chapter figure,
@@ -35,7 +35,23 @@
   column-gap: clamp(0.5rem, 1.5vw, 1.5rem);
 }
 .opening {
+  position: relative;
+  isolation: isolate;
   padding-block-end: clamp(6rem, 12vw, 12rem);
+}
+.opening::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1rem;
+  right: -3%;
+  width: min(65vw, 950px);
+  height: 100%;
+  background: url("/brand/material-culture/isolated-mirror.png") center /
+    contain no-repeat;
+  transform: rotate(-8deg);
+  filter: drop-shadow(18px 24px 24px rgb(65 53 36 / 18%));
+  pointer-events: none;
 }
 .opening > .marker {
   grid-column: 1 / -1;
@@ -209,6 +225,16 @@
 @supports (animation-timeline: view()) and
   (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
+    .opening {
+      view-timeline-name: --mirror-entry;
+      view-timeline-axis: block;
+    }
+    .opening::before {
+      transform-origin: 50% 65%;
+      animation: mirror-arrive linear both;
+      animation-timeline: --mirror-entry;
+      animation-range: entry 0% entry 100%;
+    }
     .opening > .marker,
     .prelude,
     .materialTitle,
@@ -268,6 +294,18 @@
     .spaceVisual img {
       transform-origin: 55% 60%;
     }
+  }
+}
+@keyframes mirror-arrive {
+  from {
+    opacity: 0.3;
+    transform: perspective(1200px) translateY(100px) rotate(-17deg)
+      rotateY(-16deg) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) translateY(0) rotate(-8deg) rotateY(0deg)
+      scale(1);
   }
 }
 @keyframes fermento-push {
@@ -353,6 +391,10 @@
   }
   .opening {
     padding-block-end: 5rem;
+  }
+  .opening::before {
+    right: -5%;
+    width: 90%;
   }
   .opening > .marker {
     font-size: 0.5rem;

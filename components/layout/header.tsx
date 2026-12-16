@@ -145,7 +145,7 @@ export async function Header() {
 
       return {
         id: category.id,
-        name: categoryName,
+        name: href === aboutPath ? "Viero Geschichte" : categoryName,
         href,
       };
     });
@@ -169,7 +169,7 @@ export async function Header() {
   if (!items.some((item) => item.href === aboutPath)) {
     items.push({
       id: aboutCategoryId,
-      name: "Über uns",
+      name: "Viero Geschichte",
       href: aboutPath,
     });
   }
@@ -219,6 +219,10 @@ export async function Header() {
       >
         <BrandLogo />
       </Link>
+
+      <div className="header-menu">
+        <HamburgerNavigation items={items} social={footer.social} />
+      </div>
 
       {/* HEADER ACTIONS */}
 
@@ -282,6 +286,7 @@ export async function Header() {
                               src={imageUrl}
                               name={item.label}
                               sizes="90px"
+                              fit="cover"
                             />
                           </div>
 
@@ -423,10 +428,6 @@ export async function Header() {
         {/* ACCOUNT */}
 
         <AccountNavigation signedIn={!!customer} />
-
-        {/* MOBILE / HAMBURGER NAVIGATION */}
-
-        <HamburgerNavigation items={items} social={footer.social} />
       </div>
     </StickyHeader>
   );

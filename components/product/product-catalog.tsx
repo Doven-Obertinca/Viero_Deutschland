@@ -14,6 +14,17 @@ const priceBands = [
   { label: "100 bis 200 €", value: "100:200" },
   { label: "Ab 200 €", value: "200:Infinity" },
 ];
+const projectChoices: { label: string; group: string; values: string[] }[] = [
+  { label: "Wände", group: "Fläche", values: ["Wand"] },
+  { label: "Böden", group: "Fläche", values: ["Boden"] },
+  {
+    label: "Zimmer",
+    group: "Zimmer",
+    values: ["Wohnzimmer", "Schlafzimmer", "Flur", "Küche"],
+  },
+  { label: "Treppen", group: "Fläche", values: ["Treppe"] },
+  { label: "Badezimmer", group: "Zimmer", values: ["Badezimmer"] },
+];
 const priority = (name: string) => {
   const order = [
     "Einsatzbereich",
@@ -31,11 +42,13 @@ export function ProductCatalog({
   currency,
   taxState,
   initialQuery = "",
+  initialSelection = {},
 }: {
   items: CatalogItem[];
   currency: string;
   taxState?: string;
   initialQuery?: string;
+  initialSelection?: Selection;
 }) {
   const resultsRef = useRef<HTMLElement>(null);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
@@ -48,7 +61,7 @@ export function ProductCatalog({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const [selection, setSelection] = useState<Selection>({});
+  const [selection, setSelection] = useState<Selection>(initialSelection);
   const [query, setQuery] = useState(initialQuery);
   const [price, setPrice] = useState("");
   const [available, setAvailable] = useState(false);
@@ -144,41 +157,74 @@ export function ProductCatalog({
           </div>
         </div>
         {!!featured.length && (
-          <div
-            className={styles.heroArt}
-            aria-label="Einblicke in die Kollektion"
-          >
-            {featured.map((item, index) => {
-              const palette = [
-                { name: "Soft Beige", colour: "#e4dac8" },
-                { name: "Linen", colour: "#d0c8b8" },
-                { name: "Sage Green", colour: "#a0a793" },
-              ][index];
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className={styles.artTile}
-                  aria-label={`${item.name} entdecken`}
-                >
-                  <div
-                    className={styles.heroSwatch}
-                    style={{ backgroundColor: palette.colour }}
-                    aria-hidden="true"
-                  />
-                  <div className={styles.swatchCaption}>
-                    <span className={styles.swatchEyebrow}>
-                      FARBINSPIRATION / 0{index + 1}
-                    </span>
-                    <span className={styles.swatchTitle}>{palette.name}</span>
-                    <span className={styles.swatchProduct}>
-                      {item.name}
-                      <span aria-hidden="true">＋</span>
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className={styles.heroVisuals}>
+            <div
+              className={styles.heroArt}
+              aria-label="Einblicke in die Kollektion"
+            >
+              {featured.map((item, index) => {
+                const palette = [
+                  { name: "Soft Beige", colour: "#e4dac8" },
+                  { name: "Linen", colour: "#d0c8b8" },
+                  { name: "Sage Green", colour: "#a0a793" },
+                ][index];
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className={styles.artTile}
+                    aria-label={`${item.name} entdecken`}
+                  >
+                    <div
+                      className={styles.heroSwatch}
+                      style={{ backgroundColor: palette.colour }}
+                      aria-hidden="true"
+                    />
+                    <div className={styles.swatchCaption}>
+                      <span className={styles.swatchEyebrow}>
+                        FARBINSPIRATION / 0{index + 1}
+                      </span>
+                      <span className={styles.swatchTitle}>{palette.name}</span>
+                      <span className={styles.swatchProduct}>
+                        {item.name}
+                        <span aria-hidden="true">＋</span>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+            <nav
+              className={styles.projectPicker}
+              aria-labelledby="project-picker-title"
+            >
+              <p id="project-picker-title">Was möchten Sie beschichten?</p>
+              <div className={styles.projectChoices}>
+                {projectChoices.map(({ label, group, values }) => {
+                  const selected =
+                    Object.keys(selection).length === 1 &&
+                    selection[group]?.length === values.length &&
+                    values.every((value) => selection[group]?.includes(value));
+                  return (
+                    <a
+                      key={label}
+                      href="#catalog-products"
+                      aria-current={selected ? "true" : undefined}
+                      onClick={() => {
+                        setSelection({ [group]: values });
+                        setActiveFilter(group);
+                        setQuery("");
+                        setPrice("");
+                        setAvailable(false);
+                        setLimit(24);
+                      }}
+                    >
+                      {label}
+                    </a>
+                  );
+                })}
+              </div>
+            </nav>
           </div>
         )}
       </section>

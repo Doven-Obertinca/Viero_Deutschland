@@ -81,7 +81,7 @@ export function InteriorGallery() {
                 alt={alt}
                 fill
                 quality={90}
-                sizes="(max-width: 640px) 42vw, 30vw"
+                sizes="(max-width: 480px) 88vw, (max-width: 640px) 42vw, 30vw"
                 loading={active === 0 ? "lazy" : "eager"}
               />
             </div>

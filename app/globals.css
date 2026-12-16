@@ -8,7 +8,8 @@
 }
 
 :root {
-  --surface-hero: #d6d5d0;
+  /* Background trial: PANTONE 14-4812 Aqua Splash (screen approximation). */
+  --surface-hero: #85ced1;
   --surface-material: color-mix(in srgb, var(--viero-grey) 9%, transparent);
   --surface-light: color-mix(in srgb, white 6%, transparent);
   --brand-plane: color-mix(in srgb, var(--viero-green) 8%, transparent);
@@ -121,9 +122,9 @@ body:has(.signature-hero) {
   background: linear-gradient(
     to bottom,
     var(--surface-hero) 0%,
-    #c6c5bd 35%,
-    #aeafa4 70%,
-    #999b90 100%
+    color-mix(in srgb, var(--surface-hero) 95%, var(--viero-green)) 35%,
+    color-mix(in srgb, var(--surface-hero) 88%, var(--viero-green)) 70%,
+    color-mix(in srgb, var(--surface-hero) 80%, var(--viero-green)) 100%
   );
 }
 body:has(.signature-hero) > main {
@@ -160,15 +161,27 @@ body:has(.signature-hero) > main {
     box-shadow: inset 0 0 10vw rgb(28 45 37 / 5%);
   }
   9% {
-    background-color: #bfc4b8;
+    background-color: color-mix(
+      in srgb,
+      var(--surface-hero) 95%,
+      var(--viero-green)
+    );
     box-shadow: inset 0 0 20vw rgb(28 45 37 / 19%);
   }
   26% {
-    background-color: #aeb7a8;
+    background-color: color-mix(
+      in srgb,
+      var(--surface-hero) 88%,
+      var(--viero-green)
+    );
     box-shadow: inset 0 0 25vw rgb(28 45 37 / 25%);
   }
   100% {
-    background-color: #929d90;
+    background-color: color-mix(
+      in srgb,
+      var(--surface-hero) 80%,
+      var(--viero-green)
+    );
     box-shadow: inset 0 0 25vw rgb(28 45 37 / 22%);
   }
 }
@@ -627,7 +640,11 @@ body:has(.signature-hero) .header {
   filter: brightness(0) invert(1);
 }
 :is(.header[data-scrolled], body:has([data-fullscreen-hero]) .header)
-  :is(.header-actions > button, .header-actions > details > summary) {
+  :is(
+    .header-actions > button,
+    .header-actions > details > summary,
+    .mini-cart-trigger
+  ) {
   color: #fffaf5;
 }
 :is(.header[data-scrolled], body:has([data-fullscreen-hero]) .header)
@@ -943,7 +960,9 @@ body:has(.signature-hero) .header :focus-within {
 }
 .mini-cart-header h2 {
   margin: 0.55rem 0 0;
-  font-size: clamp(2.2rem, 3vw, 2.8rem);
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
 }
 .mini-cart-close {
   display: grid;
@@ -995,7 +1014,7 @@ body:has(.signature-hero) .header :focus-within {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
   align-items: start;
-  gap: 14px;
+  gap: 12px 18px;
   width: 100%;
   min-width: 0;
   padding: 24px 0;
@@ -1011,6 +1030,8 @@ body:has(.signature-hero) .header :focus-within {
   background: #eeece6;
 }
 .mini-cart-item-visual {
+  grid-row: 1 / 3;
+  border-radius: 12px;
   position: relative;
   display: flex;
   align-items: center;
@@ -1080,23 +1101,21 @@ body:has(.signature-hero) .header :focus-within {
 .mini-cart-item-quantity {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border: 1px solid rgb(255 255 255 / 75%);
-  border-radius: 14px;
-  background: #edf1f4;
-  color: #252d30;
-  box-shadow:
-    inset 3px 3px 7px #cdd5db,
-    inset -3px -3px 7px #fff;
-  font-size: 0.85rem;
+  padding: 2px;
+  border: 1px solid #d6dcd5;
+  border-radius: 10px;
+  background: #fff;
+  color: #283d33;
+  box-shadow: none;
+  font-size: 0.8rem;
 }
 .mini-cart-item-quantity button {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -1104,7 +1123,7 @@ body:has(.signature-hero) .header :focus-within {
   color: inherit;
   box-shadow: none;
   font: inherit;
-  font-size: 1.15rem;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
   transition:
@@ -1383,12 +1402,9 @@ body:has(.signature-hero) .header :focus-within {
   --checkout-muted: #526064;
   --checkout-accent: var(--viero-green);
   --checkout-line: rgb(40 61 51 / 14%);
-  --checkout-surface: #edf1f4;
-  --checkout-raised:
-    10px 10px 24px rgb(76 89 96 / 14%), -8px -8px 22px rgb(255 255 255 / 70%);
-  --checkout-inset:
-    inset 5px 5px 12px rgb(91 108 117 / 14%),
-    inset -5px -5px 12px rgb(255 255 255 / 70%);
+  --checkout-surface: #f7f6f2;
+  --checkout-raised: 0 16px 48px rgb(40 61 51 / 7%);
+  --checkout-inset: 0 3px 16px rgb(40 61 51 / 4%);
 
   position: relative;
   min-height: 100svh;
@@ -1428,9 +1444,9 @@ body:has(.signature-hero) .header :focus-within {
 .viero-checkout-empty,
 .viero-checkout-review-card {
   padding: clamp(1.25rem, 3vw, 2.5rem);
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
   border-radius: 24px;
-  background: #e2e7e9;
+  background: #fff;
   box-shadow: var(--checkout-inset);
 }
 .viero-checkout-access p,
@@ -1678,9 +1694,9 @@ body:has(.signature-hero) .header :focus-within {
 
   padding: clamp(1.75rem, 3vw, 3rem);
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   transition:
     border-color 250ms ease,
@@ -1744,7 +1760,7 @@ body:has(.signature-hero) .header :focus-within {
 
   padding: 0.85rem 1rem;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
   box-shadow:
     inset 3px 3px 7px #cdd5db,
     inset -3px -3px 7px #fff;
@@ -1848,9 +1864,9 @@ body:has(.signature-hero) .header :focus-within {
 .viero-checkout-summary-inner {
   padding: clamp(1.75rem, 2.5vw, 2.5rem);
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   border-radius: 24px;
 
@@ -1919,9 +1935,9 @@ body:has(.signature-hero) .header :focus-within {
 .viero-checkout-products {
   margin-top: 3rem;
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   border-radius: 24px;
 
@@ -2117,9 +2133,9 @@ body:has(.signature-hero) .header :focus-within {
   width: 100%;
   padding: clamp(28px, 3vw, 44px);
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   color: #252d30;
 
@@ -2435,9 +2451,9 @@ body:has(.signature-hero) .header :focus-within {
   margin-top: 24px;
   padding: 26px 32px;
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   border-radius: 24px;
 
@@ -2534,9 +2550,9 @@ body:has(.signature-hero) .header :focus-within {
   margin-top: 16px;
   padding: 30px 32px 24px;
 
-  background: #e2e7e9;
+  background: #fff;
 
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid var(--checkout-line);
 
   border-radius: 24px;
 
@@ -2623,11 +2639,11 @@ body:has(.signature-hero) .header :focus-within {
 
   overflow: hidden;
 
-  background: #dfe4e5;
+  background: #eeece6;
 
   border-radius: 14px;
 
-  box-shadow: 0 10px 22px rgb(38 48 53 / 12%);
+  box-shadow: none;
 }
 
 /* PLACEHOLDER */
@@ -2647,7 +2663,7 @@ body:has(.signature-hero) .header :focus-within {
   width: 100%;
   height: 100%;
 
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 
@@ -2956,4 +2972,164 @@ textarea {
 .coverage-spec,
 .eyebrow {
   font-weight: var(--weight-emphasis);
+}
+
+/* The homepage film needs a light header while it is behind navigation. */
+body:has(.signature-hero) .header .wordmark > span {
+  filter: brightness(0) invert(1);
+}
+body:has(.signature-hero)
+  .header
+  :is(
+    .header-actions > button,
+    .header-actions > details > summary,
+    .mini-cart-trigger
+  ) {
+  color: #fffaf3;
+}
+body:has(.signature-hero) .header {
+  background: linear-gradient(to bottom, rgb(15 19 17 / 60%), transparent);
+}
+
+/* Keep the private-preview notice clear of the cinematic navigation. */
+body:has(.signature-hero) .preview-notice {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 21;
+  min-height: 2.5rem;
+}
+body:has(.signature-hero):has(.preview-notice) .header {
+  top: 2.5rem;
+}
+@media (max-width: 640px) {
+  body:has(.signature-hero) .preview-notice {
+    min-height: 3.75rem;
+    font-size: 0.7rem;
+  }
+  body:has(.signature-hero):has(.preview-notice) .header {
+    top: 3.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  body:has(.signature-hero) .header {
+    padding-inline: 5%;
+    gap: 0.5rem;
+  }
+  body:has(.signature-hero) .header-actions {
+    gap: 0.25rem;
+  }
+}
+@media (max-width: 380px) {
+  body:has(.signature-hero) .header .wordmark {
+    width: 80px;
+    flex-basis: 80px;
+  }
+  body:has(.signature-hero) .header .wordmark img {
+    width: 80px;
+  }
+  body:has(.signature-hero) .header .wordmark > span > span {
+    transform: scale(0.65);
+    transform-origin: left center;
+  }
+}
+
+@media (max-width: 480px) {
+  body:has([data-history-page]) .header {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  body:has([data-history-page]) .header-actions {
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
+/* Keep navigation centered independently of the logo and utility controls. */
+.header-menu {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.header-actions {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .header-actions {
+    gap: 0;
+  }
+}
+@media (max-width: 760px) {
+  .header .header-actions {
+    gap: 0;
+  }
+  .header-actions .mini-cart-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .header-actions .mini-cart-trigger {
+    position: relative;
+    width: 44px;
+    min-width: 44px;
+    padding-inline: 0;
+  }
+}
+
+/* Match the navigation's smoked glass without changing the cart layout. */
+.mini-cart-drawer {
+  isolation: isolate;
+  background: rgb(35 35 35 / 52%);
+  backdrop-filter: blur(50px);
+  color: #fffaf5;
+  border: 1px solid rgb(255 250 245 / 16%);
+  border-radius: 12px 0 0 12px;
+}
+.mini-cart-drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+
+.mini-cart-header,
+.mini-cart-item,
+.mini-cart-footer {
+  border-color: rgb(255 250 245 / 20%);
+}
+.mini-cart-footer {
+  background: rgb(35 35 35 / 35%);
+  box-shadow: none;
+}
+.mini-cart-drawer
+  :is(
+    .mini-cart-eyebrow,
+    .mini-cart-section-heading,
+    .mini-cart-item-description,
+    .mini-cart-product-options,
+    .mini-cart-tax-note,
+    .mini-cart-security,
+    .mini-cart-empty p,
+    .mini-cart-remove
+  ) {
+  color: #dddcd5;
+}
+.mini-cart-close,
+.mini-cart-item-quantity,
+.mini-cart-empty-icon {
+  border-color: rgb(255 250 245 / 25%);
+  background: rgb(255 250 245 / 8%);
+  color: #fffaf5;
+}
+.mini-cart-close:hover,
+.mini-cart-item-quantity button:hover:not([aria-disabled="true"]) {
+  background: rgb(255 250 245 / 18%);
+}
+.mini-cart-drawer :is(a, button):focus-visible {
+  outline: 2px solid #f1d392;
+  outline-offset: 3px;
 }

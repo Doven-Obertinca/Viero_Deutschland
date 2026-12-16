@@ -1,8 +1,10 @@
 .section {
+  --sculpture-size: min(65vw, 900px);
+  --sculpture-right: 8%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(2rem, 3vw, 3rem) 7.5% clamp(2.5rem, 4vw, 4rem);
+  padding: clamp(2rem, 3vw, 3rem) 6% 1rem;
   background: linear-gradient(
     to bottom,
     transparent 0,
@@ -16,16 +18,28 @@
   content: "";
   position: absolute;
   z-index: -1;
-  width: min(65vw, 900px);
+  width: var(--sculpture-size);
   aspect-ratio: 1;
   top: 1rem;
-  right: 8%;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--viero-green) 16%, white);
+  right: var(--sculpture-right);
+  background: url("/brand/wall-finishes/gold-classical-foot.png") center /
+    contain no-repeat;
+  filter: drop-shadow(0 18px 22px rgb(92 65 24 / 12%));
   pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .section::before {
+    transform-origin: 50% 75%;
+    transform: perspective(1200px)
+      translateY(calc((1 - var(--reveal-progress, 1)) * 100px))
+      rotate(calc((1 - var(--reveal-progress, 1)) * -9deg))
+      rotateY(calc((1 - var(--reveal-progress, 1)) * -16deg))
+      scale(calc(0.9 + var(--reveal-progress, 1) * 0.1));
+    opacity: calc(0.3 + var(--reveal-progress, 1) * 0.7);
+  }
+}
 .inner {
-  max-inline-size: 1480px;
+  max-inline-size: 1560px;
   margin-inline: auto;
 }
 .header {
@@ -57,7 +71,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(1rem, 2.25vw, 2.5rem);
+  gap: clamp(1rem, 1.8vw, 2rem);
   align-items: stretch;
   padding-top: 1rem;
 }
@@ -69,7 +83,6 @@
   --card-ink: #4d5b52;
   --card-lift: 0px;
   --card-shadow: 0 10px 24px rgb(29 65 47 / 5%);
-  --card-line: rgb(90 100 87 / 14%);
   --link-background: transparent;
   --link-ink: inherit;
   background: var(--card-background);
@@ -92,7 +105,6 @@
   --card-lift: -24px;
   --card-shadow: 0 24px 38px
     color-mix(in srgb, var(--viero-green) 24%, transparent);
-  --card-line: rgb(255 255 255 / 22%);
   --link-background: #fff;
   --link-ink: var(--viero-green);
 }
@@ -103,7 +115,6 @@
     --card-lift: -24px;
     --card-shadow: 0 24px 38px
       color-mix(in srgb, var(--viero-green) 24%, transparent);
-    --card-line: rgb(255 255 255 / 22%);
     --link-background: #fff;
     --link-ink: var(--viero-green);
   }
@@ -203,7 +214,6 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--card-line);
 }
 .facts dt {
   opacity: 0.7;
@@ -263,6 +273,10 @@
   }
 }
 @media (max-width: 600px) {
+  .section {
+    --sculpture-size: 120vw;
+    --sculpture-right: -40%;
+  }
   .header {
     text-align: left;
     justify-content: flex-start;
@@ -271,9 +285,12 @@
     font-size: clamp(2rem, 8vw, 3.5rem);
   }
   .section::before {
-    width: 120vw;
+    width: var(--sculpture-size);
     top: 1rem;
-    right: -40%;
+    right: var(--sculpture-right);
+  }
+  .header > div {
+    max-width: 100%;
   }
   .grid {
     display: flex;

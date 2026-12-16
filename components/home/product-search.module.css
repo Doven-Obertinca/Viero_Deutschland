@@ -20,8 +20,13 @@
   height: 1.2rem;
 }
 
-:global(body):has(:global(.header[data-scrolled])) .trigger {
-  color: var(--warm-white);
+:global(body):has(
+    :global(.header[data-scrolled]),
+    :global(.signature-hero),
+    :global([data-fullscreen-hero])
+  )
+  .trigger {
+  color: #fffaf3;
 }
 
 .trigger:hover {

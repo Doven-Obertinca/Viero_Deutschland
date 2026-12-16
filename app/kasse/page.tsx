@@ -424,6 +424,8 @@ export default async function Checkout({
                         <CartImage
                           src={images.get(item.id)}
                           name={item.label}
+                          sizes="(max-width: 640px) 90px, (max-width: 1100px) 110px, 150px"
+                          fit="cover"
                         />
                       </div>
 

@@ -7,10 +7,12 @@ export function CartImage({
   src,
   name,
   sizes = "150px",
+  fit = "contain",
 }: {
   src?: string | null;
   name: string;
   sizes?: string;
+  fit?: "contain" | "cover";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const valid = imageUrl(src);
@@ -20,7 +22,7 @@ export function CartImage({
       alt={name}
       fill
       sizes={sizes}
-      style={{ objectFit: "contain" }}
+      style={{ objectFit: fit }}
       onError={() => setFailedSrc(valid)}
     />
   ) : (

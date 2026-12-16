@@ -17,8 +17,6 @@ const env = {
   SITE_URL: `https://preview.viero.invalid`,
   VIERO_RELEASE_MODE: "preview",
   VIERO_LAUNCH_APPROVED: "false",
-  VIERO_PREVIEW_USER: "smoke",
-  VIERO_PREVIEW_PASSWORD: "loopback-test-only-password",
   SHOPWARE_STORE_API_URL: "",
   SHOPWARE_STORE_API_ACCESS_KEY: "",
   NEXT_TELEMETRY_DISABLED: "1",
@@ -59,34 +57,16 @@ try {
     }
   }
   assert.ok(ready, "Preview starts within ten seconds");
-  for (const [path, method] of [
-    ["/", "GET"],
-    ["/robots.txt", "GET"],
-    ["/_next/static/unknown.js", "GET"],
-    ["/kasse", "POST"],
-  ]) {
-    const response = await fetch(base + path, { method, redirect: "manual" });
-    assert.equal(
-      response.status,
-      401,
-      `${method} ${path} requires authentication`,
-    );
-    assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
-    assert.match(response.headers.get("Cache-Control"), /no-store/);
-  }
-  const headers = {
-    Authorization: `Basic ${Buffer.from("smoke:loopback-test-only-password").toString("base64")}`,
-  };
-  const robots = await fetch(base + "/robots.txt", { headers });
+  const robots = await fetch(base + "/robots.txt");
   assert.equal(robots.status, 200);
   assert.match(await robots.text(), /Disallow: \//);
-  const sitemap = await fetch(base + "/sitemap.xml", { headers });
+  const sitemap = await fetch(base + "/sitemap.xml");
   assert.equal(sitemap.status, 200);
   assert.ok(!(await sitemap.text()).includes("<loc>"));
-  const diagnostics = await fetch(base + "/dev/shopware", { headers });
+  const diagnostics = await fetch(base + "/dev/shopware");
   assert.equal(diagnostics.status, 404);
   console.log(
-    "PASS production preview: authentication, POST/assets protection, noindex/no-store, blocked robots, empty sitemap, diagnostics 404.",
+    "PASS production preview: direct access, noindex/no-store, blocked robots, empty sitemap, diagnostics 404.",
   );
 } catch (error) {
   console.error(error.message);

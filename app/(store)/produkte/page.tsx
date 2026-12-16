@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/primitives";
 import { CommerceState } from "@/components/commerce-state";
 import { metadata as pageMetadata } from "@/lib/seo";
 import { ProductCatalog } from "@/components/product/product-catalog";
+import { projectSelection } from "@/lib/catalog/project-choices";
 import { buildCatalog } from "@/lib/catalog/filters";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -25,9 +26,10 @@ export async function generateMetadata({
 export default async function Products({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; bereich?: string | string[] }>;
 }) {
-  const { q } = await searchParams;
+  const { q, bereich } = await searchParams;
+  const project = Array.isArray(bereich) ? bereich[0] : bereich;
   const query = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
   let data;
   try {
@@ -44,7 +46,8 @@ export default async function Products({
   const items = buildCatalog(products);
   return (
     <ProductCatalog
-      key={query}
+      key={`${query}:${project ?? ""}`}
+      initialSelection={projectSelection(project)}
       initialQuery={query}
       items={items}
       currency={context.currency.isoCode}

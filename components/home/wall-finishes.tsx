@@ -50,7 +50,9 @@ export async function WallFinishes({
         colours.find((colour) => !colourPreview(colour).unavailable);
       return [
         item.id,
-        option ? { name: option.name ?? "Farbton", ...colourPreview(option) } : undefined,
+        option
+          ? { name: option.name ?? "Farbton", ...colourPreview(option) }
+          : undefined,
       ] as const;
     }),
   );
@@ -71,22 +73,26 @@ export async function WallFinishes({
     .slice(0, 4);
   if (!featured.length) return null;
 
+  const renderHeading = () => (
+    <header className={styles.header}>
+      <div>
+        <p className="eyebrow">VIERO DECORATIVES</p>
+        <h2 id="wall-finishes-title">
+          Dekorative
+          <br />
+          Wandoberflächen
+        </h2>
+        <p className={styles.intro}>
+          Italienische Oberflächen. Eine Welt voller Möglichkeiten.
+        </p>
+      </div>
+    </header>
+  );
+
   return (
     <section className={styles.section} aria-labelledby="wall-finishes-title">
       <div className={styles.inner}>
-        <header className={styles.header}>
-          <div>
-            <p className="eyebrow">VIERO DECORATIVES</p>
-            <h2 id="wall-finishes-title">
-              Dekorative
-              <br />
-              Wandoberflächen
-            </h2>
-            <p className={styles.intro}>
-              Italienische Oberflächen. Eine Welt voller Möglichkeiten.
-            </p>
-          </div>
-        </header>
+        {renderHeading()}
         <WallFinishesDisplay
           currency={context?.currency.isoCode}
           items={featured.map((item) => ({

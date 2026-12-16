@@ -4,7 +4,7 @@ Premium Viero storefront built with Next.js App Router, React and TypeScript. **
 
 ## Current release preparation — December 2026
 
-The application now includes account, cart, checkout, order and payment flows; sections below describing those features as future work are historical. The default release mode is a private preview with real orders, registrations and enquiry delivery disabled. The current public Shopware shop has not been replaced. Hosting will be chosen later; card-provider identification and sandbox verification remain pending.
+The application now includes account, cart, checkout, order and payment flows; sections below describing those features as future work are historical. The default release mode is a preview with real orders, registrations and enquiry delivery disabled. The current public Shopware shop has not been replaced. Hosting will be chosen later; card-provider identification and sandbox verification remain pending.
 
 See [January release preparation](docs/JANUARY-RELEASE.md) for private preview configuration, deployment packaging, acceptance requirements and the manual January 2027 activation procedure. Run `npm run release:check` to list outstanding requirements. January arriving does not activate the site.
 

@@ -37,6 +37,7 @@ export default async function Cart({
                     src={images.get(item.id)}
                     name={item.label}
                     sizes="90px"
+                    fit="cover"
                   />
                 </div>
                 <strong>{item.label}</strong>

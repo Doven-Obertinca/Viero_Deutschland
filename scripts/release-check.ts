@@ -64,12 +64,6 @@ async function main() {
       "Card provider method ID configured",
       /^[a-f0-9]{32}$/i.test(process.env.SHOPWARE_CREDIT_CARD_METHOD_ID ?? ""),
     );
-  if (releasePolicy().preview)
-    check(
-      "Private preview credentials configured",
-      !!process.env.VIERO_PREVIEW_USER &&
-        (process.env.VIERO_PREVIEW_PASSWORD?.length ?? 0) >= 20,
-    );
   const acceptance = JSON.parse(
     await readFile("config/launch-acceptance.json", "utf8"),
   );

@@ -293,3 +293,20 @@
     transition: none;
   }
 }
+
+:global(.mini-cart-drawer) .compact {
+  background: rgb(255 250 245 / 7%);
+  color: #fffaf5;
+  border-color: rgb(255 250 245 / 20%);
+  box-shadow: none;
+}
+:global(.mini-cart-drawer) .compact .card {
+  background: rgb(255 250 245 / 5%);
+  border-color: rgb(255 250 245 / 15%);
+  box-shadow: none;
+}
+:global(.mini-cart-drawer)
+  .compact
+  :is(.eyebrow, .label, .intro, .note, .options, .reason) {
+  color: #dddcd5;
+}

@@ -7,13 +7,8 @@ import { durableSubmission } from "../lib/shopware/submission-store";
 import { proxy } from "../proxy";
 import { NextRequest } from "next/server";
 
-test("production preview protects pages, assets and server actions and fails closed without credentials", async (t) => {
-  const keys = [
-    "NODE_ENV",
-    "VIERO_RELEASE_MODE",
-    "VIERO_PREVIEW_USER",
-    "VIERO_PREVIEW_PASSWORD",
-  ];
+test("production preview opens without credentials and retains crawler restrictions", async (t) => {
+  const keys = ["NODE_ENV", "VIERO_RELEASE_MODE"];
   const previous = keys.map((key) => process.env[key]);
   t.after(() =>
     keys.forEach((key, i) => {
@@ -21,33 +16,19 @@ test("production preview protects pages, assets and server actions and fails clo
       else process.env[key] = previous[i];
     }),
   );
-  Object.assign(process.env, { NODE_ENV: "production" });
-  process.env.VIERO_RELEASE_MODE = "preview";
-  delete process.env.VIERO_PREVIEW_USER;
-  delete process.env.VIERO_PREVIEW_PASSWORD;
-  assert.equal(
-    (await proxy(new NextRequest("https://preview.example/"))).status,
-    503,
-  );
-  process.env.VIERO_PREVIEW_USER = "reviewer";
-  process.env.VIERO_PREVIEW_PASSWORD = "local-test-password-only";
+  Object.assign(process.env, {
+    NODE_ENV: "production",
+    VIERO_RELEASE_MODE: "preview",
+  });
   for (const path of ["/", "/_next/static/test.js", "/robots.txt", "/kasse"]) {
     const response = await proxy(
-      new NextRequest(`https://preview.example${path}`, { method: "POST" }),
+      new NextRequest(`https://preview.example${path}`),
     );
-    assert.equal(response.status, 401);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("WWW-Authenticate"), null);
     assert.match(response.headers.get("X-Robots-Tag")!, /noindex/);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   }
-  const authorized = await proxy(
-    new NextRequest("https://preview.example/", {
-      headers: {
-        authorization: `Basic ${Buffer.from("reviewer:local-test-password-only").toString("base64")}`,
-      },
-    }),
-  );
-  assert.equal(authorized.status, 200);
-  assert.match(authorized.headers.get("X-Robots-Tag")!, /noindex/);
-  assert.equal(authorized.headers.get("Cache-Control"), "private, no-store");
 });
 
 test("staging write verifies the real channel before dispatch and rejects the production channel", async (t) => {
