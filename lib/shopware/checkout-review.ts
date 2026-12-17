@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { getCart } from "./cart";
-import { checkoutDetails } from "./checkout";
-import { readSessionToken } from "./session";
+import type { getCart } from "./cart";
+import type { checkoutDetails } from "./checkout";
+import type { readSessionToken } from "./session";
 export const reviewCookie = "viero-checkout-review";
 export function reviewKey(
   token: Awaited<ReturnType<typeof readSessionToken>>,
@@ -12,6 +12,17 @@ export function reviewKey(
   if (
     !token ||
     !cart?.lineItems.length ||
+    details.currency !== "EUR" ||
+    ![details.billing, details.shipping].every((id) =>
+      details.addresses.some((a) => a.id === id),
+    ) ||
+    Object.values(cart.errors ?? {}).some(
+      (error) =>
+        !error ||
+        typeof error !== "object" ||
+        !("blockOrder" in error) ||
+        error.blockOrder !== false,
+    ) ||
     !details.methods[0].some((m) => m.id === details.payment) ||
     !details.methods[1].some((m) => m.id === details.delivery)
   )
@@ -20,7 +31,16 @@ export function reviewKey(
     .update(
       JSON.stringify([
         token,
-        cart.lineItems,
+        cart.lineItems.map((item) => ({
+          id: item.id,
+          referencedId: item.referencedId,
+          type: item.type,
+          label: item.label,
+          quantity: item.quantity,
+          price: item.price,
+          productNumber: item.payload?.productNumber,
+          options: item.payload?.options,
+        })),
         cart.price,
         details.currency,
         cart.deliveries,
