@@ -23,6 +23,15 @@ function Field({
       {required ? "*" : ""}
       <input
         {...{ name, type, required, autoComplete }}
+        maxLength={
+          type === "password"
+            ? 4096
+            : name === "vatId"
+              ? 32
+              : type === "email"
+                ? 254
+                : 255
+        }
         minLength={type === "password" ? 8 : undefined}
       />
     </label>
@@ -109,11 +118,7 @@ export function RegisterForm({ states }: { states: State[] }) {
             autoComplete="family-name"
           />
           <Field name="company" label="Firma" autoComplete="organization" />
-          <Field
-            name="vatId"
-            label="Umsatzsteuer-ID / Steuernummer / Handelsregister-Nr."
-            required={false}
-          />
+          <Field name="vatId" label="Umsatzsteuer-ID" required={false} />
           <Field
             name="email"
             label="Neue E-Mail-Adresse"
