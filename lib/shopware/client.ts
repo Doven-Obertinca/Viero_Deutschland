@@ -1,6 +1,9 @@
 import "server-only";
 import { z } from "zod";
-import { registrationChannel } from "./registration-policy";
+import {
+  registrationChannel,
+  realPreviewRegistration,
+} from "./registration-policy";
 import { shopwareConfig } from "./config";
 import { readSessionToken } from "./session";
 import { previewRequestAllowed, releasePolicy } from "../release";
@@ -16,7 +19,8 @@ export class ShopwareError extends Error {
       | "REJECTED"
       | "THROTTLED",
     public status?: number,
-    public registrationIssue?: "duplicate" | "password" | "address" | "email",
+    public registrationIssue?:
+      "duplicate" | "password" | "address" | "email" | "testEmail",
   ) {
     super(code);
   }
@@ -43,6 +47,18 @@ export async function storeRequest<T>(
       : null;
   const mutation = !previewRequestAllowed(path, method);
   if (!expected && mutation) throw new ShopwareError("CONFIGURATION");
+  if (registration && realPreviewRegistration()) {
+    const body = options.body;
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("email" in body) ||
+      typeof body.email !== "string" ||
+      body.email.toLowerCase() !==
+        process.env.VIERO_PREVIEW_REGISTRATION_EMAIL?.toLowerCase()
+    )
+      throw new ShopwareError("REJECTED", 403, "testEmail");
+  }
   try {
     config = shopwareConfig();
   } catch {

@@ -1,4 +1,7 @@
-import { registrationChannel } from "@/lib/shopware/registration-policy";
+import {
+  registrationChannel,
+  realPreviewRegistration,
+} from "@/lib/shopware/registration-policy";
 import Link from "next/link";
 import { z } from "zod";
 import { storeRequest } from "@/lib/shopware/client";
@@ -52,6 +55,13 @@ export default async function RegisterPage({
             BGB (B2B), in Ausübung ihrer gewerblichen bzw. selbständigen
             beruflichen Tätigkeit.
           </p>
+          {realPreviewRegistration() && (
+            <p role="status">
+              Achtung: Dieser Test legt ein echtes Viero-Kundenkonto in Shopware
+              an und kann E-Mails auslösen. Verwenden Sie nur die freigegebene
+              Testadresse.
+            </p>
+          )}
           <RegisterForm states={states} />
         </>
       )}

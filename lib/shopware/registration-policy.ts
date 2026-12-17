@@ -1,11 +1,30 @@
 import "server-only";
+import { z } from "zod";
 import { releasePolicy, vieroChannelId } from "../release";
 
-// Preview can test registration only against a separately provisioned sandbox.
-// This does not grant cart checkout, payment or any other persistent writes.
+// A separate, explicit opt-in for one real Viero customer. Never grants
+// releasePolicy().writes. The Store API client also verifies /context.
+export function realPreviewRegistration() {
+  const env = process.env;
+  return (
+    env.VIERO_PREVIEW_REAL_REGISTRATION === "true" &&
+    env.VIERO_RELEASE_MODE === "preview" &&
+    env.VIERO_LAUNCH_APPROVED === "false" &&
+    env.VIERO_STAGING_WRITES === "false" &&
+    env.VIERO_REGISTRATION_SANDBOX !== "true" &&
+    env.SITE_URL === "https://viero-frontend.pinkaffe.de" &&
+    env.SHOPWARE_ENVIRONMENT === "production" &&
+    env.SHOPWARE_EXPECTED_CHANNEL_ID === vieroChannelId &&
+    env.SHOPWARE_STORE_API_URL ===
+      "https://shopware.viero-deutschland.de/store-api" &&
+    z.email().max(254).safeParse(env.VIERO_PREVIEW_REGISTRATION_EMAIL).success
+  );
+}
+
 export function registrationChannel() {
   const policy = releasePolicy();
   if (policy.writes) return policy.expectedChannel;
+  if (realPreviewRegistration()) return vieroChannelId;
   const env = process.env;
   const id = env.SHOPWARE_EXPECTED_CHANNEL_ID;
   const api = URL.parse(env.SHOPWARE_STORE_API_URL ?? "");

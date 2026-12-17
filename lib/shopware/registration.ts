@@ -146,6 +146,8 @@ export async function registerCustomer(
     );
   } catch (error) {
     if (error instanceof ShopwareError) {
+      if (error.registrationIssue === "testEmail")
+        return "Bitte verwenden Sie die für diesen Test freigegebene E-Mail-Adresse.";
       if (error.registrationIssue === "duplicate")
         return "Diese E-Mail-Adresse wird bereits verwendet. Bitte melden Sie sich an oder setzen Sie Ihr Passwort zurück.";
       if (error.registrationIssue === "password")

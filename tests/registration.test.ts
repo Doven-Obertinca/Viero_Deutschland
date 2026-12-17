@@ -3,7 +3,7 @@ import { test, type TestContext } from "node:test";
 import { registerCustomer } from "../lib/shopware/registration";
 import { storeRequest } from "../lib/shopware/client";
 import { z } from "zod";
-import { vieroChannelId } from "../lib/release";
+import { releasePolicy, vieroChannelId } from "../lib/release";
 import { businessGroupId, loginCustomer } from "../lib/shopware/account";
 
 const channel = "a".repeat(32),
@@ -39,6 +39,9 @@ function setup(t: TestContext, reply: () => Response, actual = channel) {
     VIERO_RELEASE_MODE: "preview",
     VIERO_LAUNCH_APPROVED: "false",
     VIERO_REGISTRATION_SANDBOX: "true",
+    VIERO_PREVIEW_REAL_REGISTRATION: "false",
+    VIERO_PREVIEW_REGISTRATION_EMAIL: "",
+    SITE_URL: "https://viero-frontend.pinkaffe.de",
     SHOPWARE_ENVIRONMENT: "staging",
     VIERO_STAGING_WRITES: "false",
     SHOPWARE_EXPECTED_CHANNEL_ID: channel,
@@ -76,7 +79,19 @@ function setup(t: TestContext, reply: () => Response, actual = channel) {
       assert.equal(data.billingAddress.lastName, customer.lastName);
       assert.equal(data.billingAddress.countryId, form().get("billingCountry"));
       assert.equal(data.requestedGroupId, businessGroupId);
-      assert.equal(data.storefrontUrl, "https://sandbox.invalid");
+      assert.equal(
+        data.storefrontUrl,
+        actual === vieroChannelId
+          ? "https://shopware.viero-deutschland.de"
+          : "https://sandbox.invalid",
+      );
+      assert.equal(data.accountType, "business");
+      assert.equal(data.guest, false);
+      assert.equal(data.company, "Example");
+      assert.equal(data.billingAddress.street, "Street 1");
+      assert.equal(data.billingAddress.zipcode, "10115");
+      assert.equal(data.billingAddress.city, "Berlin");
+      assert.equal(data.email, customer.email);
       state.writes++;
       return reply();
     },
@@ -186,4 +201,80 @@ test("normal preview, production channel and wrong sandbox never create customer
   );
   assert.equal(state.writes, 0);
   assert.equal(state.calls, 1);
+});
+
+function preview(t: TestContext, actual = vieroChannelId) {
+  const mock = setup(
+    t,
+    () => Response.json({ ...customer, doubleOptInRegistration: true }),
+    actual,
+  );
+  Object.assign(process.env, {
+    SHOPWARE_ENVIRONMENT: "production",
+    SHOPWARE_EXPECTED_CHANNEL_ID: vieroChannelId,
+    SHOPWARE_STORE_API_URL: "https://shopware.viero-deutschland.de/store-api",
+    VIERO_REGISTRATION_SANDBOX: "false",
+    VIERO_PREVIEW_REGISTRATION_EMAIL: customer.email,
+  });
+  return mock;
+}
+
+test("real preview requires explicit opt-in, exact origins, channel and approved mailbox", async (t) => {
+  const { submit, state } = preview(t);
+  delete process.env.VIERO_PREVIEW_REAL_REGISTRATION;
+  assert.match(await submit(), /deaktiviert/);
+  process.env.VIERO_PREVIEW_REAL_REGISTRATION = "true";
+  for (const [key, value] of Object.entries({
+    VIERO_PREVIEW_REAL_REGISTRATION: "1",
+    VIERO_LAUNCH_APPROVED: "true",
+    VIERO_STAGING_WRITES: "true",
+    VIERO_REGISTRATION_SANDBOX: "true",
+    VIERO_PREVIEW_REGISTRATION_EMAIL: "",
+    SITE_URL: "https://viero-deutschland.de",
+    SHOPWARE_EXPECTED_CHANNEL_ID: channel,
+    SHOPWARE_ENVIRONMENT: "staging",
+    SHOPWARE_STORE_API_URL: "https://other.invalid/store-api",
+  })) {
+    const old = process.env[key]!;
+    process.env[key] = value;
+    assert.match(await submit(), /deaktiviert/, key);
+    process.env[key] = old;
+  }
+  const f = form();
+  f.set("email", "other@example.invalid");
+  const message = await submit(f);
+  assert.match(message, /freigegebene/);
+  assert.ok(!message.includes(customer.email));
+  assert.equal(state.calls, 0);
+});
+
+test("authorized preview registration alone writes to Viero and leaves checkout disabled", async (t) => {
+  const { submit, state } = preview(t);
+  process.env.VIERO_PREVIEW_REAL_REGISTRATION = "true";
+  assert.equal(await submit(), "confirm");
+  assert.equal(state.writes, 1);
+  assert.equal(state.token, cart);
+  assert.equal(releasePolicy().live, false);
+  assert.equal(releasePolicy().writes, false);
+  for (const path of [
+    "/checkout/order",
+    "/handle-payment",
+    "/account/address",
+    "/account/change-password",
+    "/contact-form",
+  ]) {
+    await assert.rejects(storeRequest(path, z.unknown()), /CONFIGURATION/);
+  }
+  assert.equal(state.calls, 2);
+  process.env.VIERO_PREVIEW_REAL_REGISTRATION = "false";
+  assert.match(await submit(), /deaktiviert/);
+  assert.equal(state.calls, 2);
+});
+
+test("authorized preview rejects a key resolving to another channel", async (t) => {
+  const { submit, state } = preview(t, channel);
+  process.env.VIERO_PREVIEW_REAL_REGISTRATION = "true";
+  assert.match(await submit(), /nicht verfügbar/);
+  assert.equal(state.calls, 1);
+  assert.equal(state.writes, 0);
 });
