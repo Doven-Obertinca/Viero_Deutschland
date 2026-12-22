@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { businessGroupId, canPurchase } from "../lib/shopware/account";
+import { createReviewedOrder, initiatePayment } from "../lib/shopware/purchase";
+import { vieroChannelId } from "../lib/release";
+import { mockLiveRelease, liveFixture } from "./release-fixture";
+
+test("one reviewed order, owned card payment and authoritative paid state", async (t) => {
+  mockLiveRelease(t);
+  const id = "a".repeat(32),
+    key = "b".repeat(64);
+  const customer = {
+    id: "customer",
+    guest: false,
+    accountType: "business",
+    groupId: businessGroupId,
+    email: "a@example.invalid",
+    firstName: "A",
+    lastName: "B",
+  };
+  assert.equal(canPurchase({ ...customer, groupId: undefined }), false);
+  let orders = 0,
+    payments = 0,
+    state = "open";
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string | URL, init: RequestInit) => {
+      assert.equal(init.redirect, "error");
+      const path = new URL(input).pathname;
+      if (path === "/") {
+        const [cmd] = JSON.parse(String(init.body));
+        return Response.json({ result: cmd === "SET" ? "OK" : 1 });
+      }
+      if (path === "/store-api/context")
+        return Response.json({ salesChannel: { id: vieroChannelId } });
+      if (path === "/store-api/checkout/order") {
+        orders++;
+        return Response.json({ id });
+      }
+      if (path === "/store-api/order")
+        return Response.json({
+          orders: {
+            elements: [
+              {
+                id,
+                orderCustomer: { customerId: customer.id },
+                amountTotal: 42,
+                stateMachineState: { technicalName: "open" },
+                transactions: [
+                  {
+                    id: "tx",
+                    amount: { totalPrice: 42 },
+                    paymentMethod: {
+                      id: liveFixture.SHOPWARE_CREDIT_CARD_METHOD_ID,
+                    },
+                    stateMachineState: { technicalName: state },
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      assert.equal(path, "/store-api/handle-payment");
+      const finishUrl = liveFixture.SITE_URL + "/kasse/bestellung?id=" + id;
+      assert.deepEqual(JSON.parse(String(init.body)), {
+        orderId: id,
+        finishUrl,
+        errorUrl: finishUrl + "&fehler=1",
+      });
+      payments++;
+      return Response.json({ redirectURL: "https://provider.invalid/pay" });
+    },
+  );
+  const result = await Promise.all([
+    createReviewedOrder(key),
+    createReviewedOrder(key),
+  ]);
+  assert.deepEqual(result, [id, id]);
+  assert.equal(orders, 1);
+  await assert.rejects(initiatePayment(id, { ...customer, id: "other" }));
+  assert.equal(
+    await initiatePayment(id, customer),
+    "https://provider.invalid/pay",
+  );
+  state = "paid";
+  await assert.rejects(initiatePayment(id, customer));
+  assert.equal(payments, 1);
+});
+
+test("variant swatches include later pages for the same parent", async (t) => {
+  mockLiveRelease(t);
+  const { getVariants } = await import("../lib/shopware/products");
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_input: unknown, init: RequestInit) => {
+      const { page, filter } = JSON.parse(String(init.body));
+      assert.deepEqual(filter, [
+        { type: "equals", field: "parentId", value: "parent" },
+      ]);
+      return Response.json({
+        total: 101,
+        elements: Array.from({ length: page === 1 ? 100 : 1 }, (_, i) => ({
+          id: String((page - 1) * 100 + i),
+          productNumber: "sku" + i,
+        })),
+      });
+    },
+  );
+  const result = await getVariants("parent");
+  assert.equal(result.elements[100].id, "100");
+});

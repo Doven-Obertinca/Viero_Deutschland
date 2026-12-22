@@ -1,23 +1,29 @@
 "use server";
-import { submitOrderOnce } from "@/lib/shopware/order-submit";
-import { paymentAllowed } from "@/lib/shopware/payment";
+import { releasePolicy } from "@/lib/release";
 import { cookies } from "next/headers";
 import { checkoutDetails } from "@/lib/shopware/checkout";
-import { reviewCookie, reviewKey } from "@/lib/shopware/checkout-review";
+import {
+  reviewCookie,
+  reviewKey,
+  validOrderPrice,
+} from "@/lib/shopware/checkout-review";
 import { readSessionToken } from "@/lib/shopware/session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { getCart } from "@/lib/shopware/cart";
-import { ShopwareError, storeRequest } from "@/lib/shopware/client";
+import { createReviewedOrder, initiatePayment } from "@/lib/shopware/purchase";
+import { ShopwareError } from "@/lib/shopware/client";
 import {
   mutateCart,
   cartMutationError,
   type CartMutation,
 } from "@/lib/shopware/cart-mutations";
-import { canPurchase, getCustomer } from "@/lib/shopware/account";
+import {
+  canCheckout,
+  getCheckoutCustomer,
+  hasBusinessPrivileges,
+} from "@/lib/shopware/account";
 import { isShopwareId } from "@/lib/shopware/urls";
-import { siteUrl } from "@/lib/seo";
 export async function updateMiniCart(
   input: CartMutation,
 ): Promise<{ ok: boolean; message: string }> {
@@ -56,11 +62,14 @@ export async function changeCart(form: FormData) {
   );
 }
 export async function order(form: FormData) {
-  const customer = await getCustomer();
-  if (!canPurchase(customer)) redirect("/kasse");
+  if (!releasePolicy().writes) redirect("/kasse");
+  const customer = await getCheckoutCustomer();
+  if (!customer || !canCheckout(customer) || form.get("terms") !== "on")
+    redirect("/kasse");
   const cart = await getCart();
   if (
     !cart?.lineItems.length ||
+    !validOrderPrice(cart, !hasBusinessPrivileges(customer)) ||
     String(cart.price.totalPrice) !== form.get("total")
   )
     redirect("/warenkorb");
@@ -76,13 +85,7 @@ export async function order(form: FormData) {
   jar.delete(reviewCookie);
   let id: string;
   try {
-    id = await submitOrderOnce(key, async () => {
-      const placed = await storeRequest(
-        "/checkout/order",
-        z.object({ id: z.string().refine(isShopwareId) }),
-      );
-      return placed.id;
-    });
+    id = await createReviewedOrder(key);
   } catch (error) {
     const definitive =
       error instanceof ShopwareError &&
@@ -102,36 +105,14 @@ export async function order(form: FormData) {
   await pay(paymentForm);
 }
 export async function pay(form: FormData) {
+  if (!releasePolicy().writes) redirect("/kasse");
   const id = String(form.get("id"));
-  const customer = await getCustomer();
-  if (!isShopwareId(id) || !customer || !canPurchase(customer))
+  const customer = await getCheckoutCustomer();
+  if (!isShopwareId(id) || !customer || !canCheckout(customer))
     redirect("/kasse");
-  const finish = new URL("/kasse/bestellung", siteUrl());
-  finish.searchParams.set("id", id);
   let target: string;
   try {
-    if (!(await paymentAllowed(id, customer)))
-      throw new Error("Zahlung nicht verfügbar");
-    target = await submitOrderOnce(`payment:${id}`, async () => {
-      const result = await storeRequest(
-        "/handle-payment",
-        z.object({
-          redirectURL: z.string().nullish(),
-          redirectUrl: z.string().nullish(),
-        }),
-        {
-          body: {
-            orderId: id,
-            finishUrl: finish.href,
-            errorUrl: finish.href + "&fehler=1",
-          },
-        },
-      );
-      const provider = result.redirectURL || result.redirectUrl;
-      if (provider && new URL(provider).protocol !== "https:")
-        throw new ShopwareError("RESPONSE");
-      return provider || finish.pathname + "?id=" + id + "&fertig=1";
-    });
+    target = await initiatePayment(id, customer);
   } catch {
     redirect("/kasse/bestellung?id=" + id + "&fehler=1");
   }

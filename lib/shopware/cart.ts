@@ -80,10 +80,12 @@ export const cartSchema = z.object({
   price: z.object({
     totalPrice: z.number(),
     netPrice: z.number(),
+    taxStatus: z.string().optional(),
 
     calculatedTaxes: z.array(
       z.object({
         tax: z.number(),
+        taxRate: z.number().optional(),
       }),
     ),
   }),

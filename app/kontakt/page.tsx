@@ -1,3 +1,4 @@
+import { storefrontOrigin } from "@/lib/shopware/config";
 import { getVisualizerMaterials } from "@/lib/visualizer/catalog";
 import { isShopwareId } from "@/lib/shopware/urls";
 import Image from "next/image";
@@ -98,7 +99,7 @@ export default async function ContactPage({
               }}
             />
           ) : (
-            <a href="https://viero-deutschland.de/Kontakt/">
+            <a href={storefrontOrigin() + "/Kontakt/"}>
               Kontaktformular im Viero-Shop öffnen
             </a>
           )}

@@ -1,7 +1,8 @@
+import { mockLiveRelease, liveFixture } from "./release-fixture";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { earliestLaunch, releasePolicy, vieroChannelId } from "../lib/release";
+import { releasePolicy, vieroChannelId } from "../lib/release";
 import { storeRequest } from "../lib/shopware/client";
 import { durableSubmission } from "../lib/shopware/submission-store";
 import { proxy } from "../proxy";
@@ -78,14 +79,45 @@ test("staging write verifies the real channel before dispatch and rejects the pr
   assert.equal(writes, 1);
 });
 
-test("January alone cannot release the storefront; approval cannot release it early", () => {
-  assert.equal(releasePolicy({}, earliestLaunch + 1).live, false);
-  const live = { VIERO_RELEASE_MODE: "live", VIERO_LAUNCH_APPROVED: "true" };
-  assert.equal(releasePolicy(live, earliestLaunch - 1).writes, false);
-  assert.equal(releasePolicy(live, earliestLaunch).live, true);
+test("Live release requires approval, evidence and at least one configured guest payment", (t) => {
+  assert.equal(releasePolicy({}).live, false);
+  const live = liveFixture;
   assert.equal(
-    releasePolicy({ ...live, VIERO_LAUNCH_APPROVED: "false" }, earliestLaunch)
+    releasePolicy({ ...live, VIERO_STAGING_WRITES: "true" }).live,
+    false,
+  );
+  mockLiveRelease(t);
+  for (const key of Object.keys(live).filter(
+    (k) =>
+      !k.startsWith("VIERO_TRANSFER_") &&
+      k !== "SHOPWARE_CREDIT_CARD_METHOD_ID",
+  ))
+    assert.equal(
+      releasePolicy({ ...live, [key]: undefined }).writes,
+      false,
+      key,
+    );
+  assert.equal(
+    releasePolicy({
+      ...live,
+      SHOPWARE_STORE_API_URL: live.SITE_URL + "/store-api",
+    }).live,
+    false,
+  );
+  const cardOnly = { ...live, VIERO_TRANSFER_IBAN: undefined };
+  assert.equal(releasePolicy(cardOnly).live, true);
+  assert.equal(
+    releasePolicy({ ...live, SHOPWARE_CREDIT_CARD_METHOD_ID: undefined }).live,
+    true,
+  );
+  assert.equal(
+    releasePolicy({ ...cardOnly, SHOPWARE_CREDIT_CARD_METHOD_ID: undefined })
       .live,
+    false,
+  );
+  assert.equal(releasePolicy(live).live, true);
+  assert.equal(
+    releasePolicy({ ...live, VIERO_LAUNCH_APPROVED: "false" }).live,
     false,
   );
   const staging = {
@@ -203,4 +235,18 @@ test("shared submissions serialize different workers and retain ambiguous attemp
       else process.env[key] = saved[i];
     });
   }
+});
+
+test("legacy recovery keeps tokens on the Viero backend and never forwards POST", async (t) => {
+  mockLiveRelease(t);
+  const url = liveFixture.SITE_URL + "/account/recover?hash=example";
+  const request = (method: string, host = "viero-deutschland.de") =>
+    new NextRequest(url, { method, headers: { host } });
+  const response = await proxy(request("GET"));
+  assert.equal(
+    response.headers.get("location"),
+    "https://shopware.viero-deutschland.de/account/recover?hash=example",
+  );
+  assert.equal((await proxy(request("POST"))).headers.get("location"), null);
+  assert.equal((await proxy(request("GET", "preview.invalid"))).status, 404);
 });

@@ -4,7 +4,11 @@ import { registerCustomer } from "../lib/shopware/registration";
 import { storeRequest } from "../lib/shopware/client";
 import { z } from "zod";
 import { releasePolicy, vieroChannelId } from "../lib/release";
-import { businessGroupId, loginCustomer } from "../lib/shopware/account";
+import {
+  businessGroupId,
+  loginCustomer,
+  canPurchase,
+} from "../lib/shopware/account";
 
 const channel = "a".repeat(32),
   cart = "b".repeat(32),
@@ -34,8 +38,14 @@ function form() {
     f.set(k, v);
   return f;
 }
-function setup(t: TestContext, reply: () => Response, actual = channel) {
+function setup(
+  t: TestContext,
+  reply: () => Response,
+  actual = channel,
+  personal = false,
+) {
   const env = {
+    SHOPWARE_STAGING_GUEST_GROUP_ID: "d".repeat(32),
     VIERO_RELEASE_MODE: "preview",
     VIERO_LAUNCH_APPROVED: "false",
     VIERO_REGISTRATION_SANDBOX: "true",
@@ -64,7 +74,18 @@ function setup(t: TestContext, reply: () => Response, actual = channel) {
       state.calls++;
       const headers = new Headers(init.headers);
       if (input.endsWith("/context"))
-        return Response.json({ salesChannel: { id: actual } });
+        return Response.json({
+          salesChannel: {
+            id: actual,
+            customerGroupId: env.SHOPWARE_STAGING_GUEST_GROUP_ID,
+          },
+          context: { taxState: "gross" },
+          currentCustomerGroup: {
+            id: env.SHOPWARE_STAGING_GUEST_GROUP_ID,
+            name: personal ? "Shopkunden" : "Shopkunden Viero",
+            displayGross: true,
+          },
+        });
       if (input.endsWith("/account/customer")) {
         assert.equal(headers.get("sw-context-token"), rotated);
         return Response.json(customer);
@@ -78,6 +99,14 @@ function setup(t: TestContext, reply: () => Response, actual = channel) {
       assert.equal(data.billingAddress.firstName, customer.firstName);
       assert.equal(data.billingAddress.lastName, customer.lastName);
       assert.equal(data.billingAddress.countryId, form().get("billingCountry"));
+      if (personal) {
+        assert.equal(data.accountType, "private");
+        for (const key of ["company", "vatIds", "requestedGroupId", "groupId"])
+          assert.ok(!(key in data));
+        assert.ok(!("company" in data.billingAddress));
+        state.writes++;
+        return reply();
+      }
       assert.equal(data.requestedGroupId, businessGroupId);
       assert.equal(
         data.storefrontUrl,
@@ -276,5 +305,48 @@ test("authorized preview rejects a key resolving to another channel", async (t) 
   process.env.VIERO_PREVIEW_REAL_REGISTRATION = "true";
   assert.match(await submit(), /nicht verfügbar/);
   assert.equal(state.calls, 1);
+  assert.equal(state.writes, 0);
+});
+test("private registration uses only the verified gross default and ignores injected privileges", async (t) => {
+  const { submit, state } = setup(
+    t,
+    () => Response.json(customer),
+    channel,
+    true,
+  );
+  const f = form();
+  f.delete("company");
+  f.set("accountType", "private");
+  f.set("requestedGroupId", businessGroupId);
+  f.set("vatId", "injected");
+  assert.equal(await submit(f), "submitted");
+  assert.equal(state.writes, 1);
+  const consumer = {
+    ...customer,
+    groupId: process.env.SHOPWARE_STAGING_GUEST_GROUP_ID,
+    accountType: "private",
+  };
+  assert.ok(canPurchase(consumer));
+  assert.ok(
+    canPurchase({
+      ...consumer,
+      groupId: businessGroupId,
+      accountType: "business",
+    }),
+  );
+  for (const changes of [
+    { guest: true, accountType: "business", requestedGroupId: businessGroupId },
+    { active: false },
+    { groupId: "unknown" },
+    { groupId: businessGroupId },
+    { requestedGroupId: businessGroupId },
+  ])
+    assert.equal(canPurchase({ ...consumer, ...changes }), false);
+});
+test("private registration rejects a different default before creating a customer", async (t) => {
+  const { submit, state } = setup(t, () => Response.json(customer));
+  const f = form();
+  f.set("accountType", "private");
+  assert.match(await submit(f), /nicht verfügbar/);
   assert.equal(state.writes, 0);
 });

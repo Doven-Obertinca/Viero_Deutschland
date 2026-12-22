@@ -1,4 +1,6 @@
 "use server";
+import { releasePolicy } from "@/lib/release";
+import { registerCustomer } from "@/lib/shopware/registration";
 import { cookies } from "next/headers";
 import { reviewCookie, reviewKey } from "@/lib/shopware/checkout-review";
 import { getCart } from "@/lib/shopware/cart";
@@ -6,12 +8,27 @@ import { readSessionToken } from "@/lib/shopware/session";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { canPurchase, getCustomer } from "@/lib/shopware/account";
+import { canCheckout, getCheckoutCustomer } from "@/lib/shopware/account";
 import { storeRequest } from "@/lib/shopware/client";
 import { checkoutDetails } from "@/lib/shopware/checkout";
 import { saveSessionToken, validContextToken } from "@/lib/shopware/session";
+export async function startGuest(_: string, form: FormData) {
+  if (!releasePolicy().writes)
+    return "Im Testmodus ist die Gastbestellung deaktiviert.";
+  if (await getCheckoutCustomer()) redirect("/kasse");
+  const cart = await getCart();
+  if (!cart?.lineItems.length || cart.price.taxStatus !== "gross")
+    return "Bitte prüfen Sie Ihren Warenkorb und die Bruttopreise.";
+  const result = await registerCustomer(form, undefined, true);
+  if (result === "authenticated") redirect("/kasse");
+  if (result === "confirm")
+    return "Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link in Ihrem Postfach.";
+  if (result === "submitted")
+    return "Die Gastsitzung konnte nicht bestätigt werden. Bitte kontaktieren Sie uns.";
+  return result;
+}
 export async function saveCheckout(_: string, form: FormData) {
-  if (!canPurchase(await getCustomer()))
+  if (!canCheckout(await getCheckoutCustomer()))
     redirect("/konto/anmelden?weiter=kasse");
   const jar = await cookies();
   jar.delete(reviewCookie);
@@ -25,6 +42,8 @@ export async function saveCheckout(_: string, form: FormData) {
       shippingAddressId = address("shipping");
     let change: Record<string, string>;
     if (id("mode") === "address") {
+      if (!releasePolicy().writes)
+        return "Im Testmodus können keine Adressen gespeichert werden.";
       const required = z.string().trim().min(1).max(255);
       const data = z
         .object({

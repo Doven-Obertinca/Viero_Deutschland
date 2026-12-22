@@ -1,3 +1,4 @@
+import { storefrontOrigin } from "@/lib/shopware/config";
 import { CmsRichText } from "@/components/content/cms-rich-text";
 import { EnquiryForm } from "@/components/showroom/enquiry-form";
 import { getAcademy } from "@/lib/content/academy";
@@ -129,7 +130,7 @@ export default async function AcademyPage() {
           </>
         ) : (
           <p className={styles.unavailable}>
-            <a href="https://viero-deutschland.de/Akademie/">
+            <a href={storefrontOrigin() + "/Akademie/"}>
               {title} im Viero-Shop
             </a>
           </p>

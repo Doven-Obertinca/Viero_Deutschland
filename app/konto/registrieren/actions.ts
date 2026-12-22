@@ -6,7 +6,9 @@ export async function registerBusiness(_: string, form: FormData) {
   if (result === "authenticated") redirect("/konto");
   if (result === "confirm" || result === "submitted")
     redirect(
-      "/konto/registrieren?eingereicht=" +
+      "/konto/registrieren?" +
+        (form.get("accountType") === "private" ? "typ=privat&" : "") +
+        "eingereicht=" +
         (result === "confirm" ? "bestaetigen" : "1"),
     );
   return result;

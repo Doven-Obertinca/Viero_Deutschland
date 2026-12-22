@@ -7,7 +7,9 @@ const DEFAULT_DESCRIPTION =
 
 export const siteUrl = (): URL => {
   const configuredUrl =
-    process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    process.env.VIERO_RELEASE_MODE !== "live" &&
+    process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
       : process.env.SITE_URL;
 

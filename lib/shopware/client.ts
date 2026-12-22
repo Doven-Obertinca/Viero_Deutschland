@@ -4,9 +4,11 @@ import {
   registrationChannel,
   realPreviewRegistration,
 } from "./registration-policy";
+import { guestGroupId, standardGroupId } from "./guest";
 import { shopwareConfig } from "./config";
 import { readSessionToken } from "./session";
 import { previewRequestAllowed, releasePolicy } from "../release";
+import { classifyCustomer } from "./customer-classification";
 export class ShopwareError extends Error {
   constructor(
     public code:
@@ -47,6 +49,20 @@ export async function storeRequest<T>(
       : null;
   const mutation = !previewRequestAllowed(path, method);
   if (!expected && mutation) throw new ShopwareError("CONFIGURATION");
+  const registrationData =
+    registration && options.body && typeof options.body === "object"
+      ? (options.body as Record<string, unknown>)
+      : null;
+  const guest = registrationData?.guest === true;
+  if (
+    guest &&
+    (!release.writes ||
+      !guestGroupId() ||
+      registrationData.accountType !== "private" ||
+      "requestedGroupId" in registrationData ||
+      "groupId" in registrationData)
+  )
+    throw new ShopwareError("CONFIGURATION");
   if (registration && realPreviewRegistration()) {
     const body = options.body;
     if (
@@ -80,7 +96,42 @@ export async function storeRequest<T>(
         signal: AbortSignal.timeout(10000),
       });
       if (!context.ok) throw new Error("Unavailable context");
-      channel = (await context.json()).salesChannel?.id;
+      const data = await context.json();
+      channel = data.salesChannel?.id;
+      if (
+        (path === "/checkout/order" || path === "/handle-payment") &&
+        (data.customer?.guest === true ||
+          data.customer?.accountType === "private" ||
+          data.customer?.groupId === standardGroupId() ||
+          data.customer?.requestedGroupId)
+      ) {
+        const group = data.currentCustomerGroup;
+        if (
+          !group?.id ||
+          group.id !== standardGroupId() ||
+          data.customer.groupId !== group.id ||
+          !(
+            ["private", "pending-business"].includes(classifyCustomer(data.customer))
+          ) ||
+          group.displayGross !== true ||
+          (data.taxState ?? data.context?.taxState) !== "gross"
+        )
+          throw new Error("Invalid standard customer context");
+      }
+      if (registrationData?.accountType === "private") {
+        const group = data.currentCustomerGroup;
+        if (
+          realPreviewRegistration() ||
+          data.customer ||
+          !group?.id ||
+          group.id !== standardGroupId() ||
+          data.salesChannel?.customerGroupId !== group.id ||
+          group.name !== "Shopkunden" ||
+          group.displayGross !== true ||
+          (data.taxState ?? data.context?.taxState) !== "gross"
+        )
+          throw new Error("Consumer group unavailable");
+      }
     } catch {
       throw new ShopwareError("CONFIGURATION");
     }

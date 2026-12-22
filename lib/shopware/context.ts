@@ -1,10 +1,27 @@
 import { z } from "zod";
 import { cache } from "react";
-import { storeRequest } from "./client";
+import { storeRequest, ShopwareError } from "./client";
+import { standardGroupId } from "./guest";
 import { contextSchema } from "./types";
-export const getContext = cache(() =>
-  storeRequest("/context", contextSchema, { method: "GET" }),
-);
+export const getContext = cache(async () => {
+  const ctx = await storeRequest("/context", contextSchema, { method: "GET" });
+  const customer = z
+    .object({
+      accountType: z.string().optional(),
+      groupId: z.string().optional(),
+      requestedGroupId: z.string().nullish(),
+    })
+    .safeParse(ctx.customer);
+  if (
+    customer.success &&
+    (customer.data.accountType === "private" ||
+      customer.data.requestedGroupId ||
+      customer.data.groupId === standardGroupId()) &&
+    ctx.taxState !== "gross"
+  )
+    throw new ShopwareError("CONFIGURATION");
+  return ctx;
+});
 
 export const languageSchema = z.object({
   id: z.string(),

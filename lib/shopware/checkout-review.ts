@@ -13,6 +13,24 @@ export function reviewKey(
     !token ||
     !cart?.lineItems.length ||
     details.currency !== "EUR" ||
+    !Number.isFinite(cart.price.totalPrice) ||
+    cart.price.totalPrice <= 0 ||
+    !Number.isFinite(cart.price.netPrice) ||
+    cart.price.netPrice < 0 ||
+    cart.lineItems.some((item) => {
+      const q = item.quantity,
+        limits = item.quantityInformation;
+      return (
+        !Number.isSafeInteger(q) ||
+        q < 1 ||
+        (item.type === "product" &&
+          (!item.price || item.price.totalPrice < 0)) ||
+        (limits &&
+          (q < limits.minPurchase ||
+            q > (limits.maxPurchase ?? Infinity) ||
+            (q - limits.minPurchase) % (limits.purchaseSteps ?? 1) !== 0))
+      );
+    }) ||
     ![details.billing, details.shipping].every((id) =>
       details.addresses.some((a) => a.id === id),
     ) ||
@@ -54,4 +72,26 @@ export function reviewKey(
       ]),
     )
     .digest("hex");
+}
+
+// Validate Shopware's EUR breakdown, never substitute a calculated payable price.
+export function validOrderPrice(
+  cart: NonNullable<Awaited<ReturnType<typeof getCart>>>,
+  personal: boolean,
+) {
+  const { taxStatus, totalPrice, netPrice, calculatedTaxes } = cart.price;
+  if (
+    !taxStatus ||
+    !["gross", "net", "tax-free"].includes(taxStatus) ||
+    (personal && taxStatus !== "gross")
+  )
+    return false;
+  const taxes = calculatedTaxes.reduce((sum, row) => sum + row.tax, 0);
+  return (
+    totalPrice > 0 &&
+    netPrice >= 0 &&
+    Math.abs(totalPrice - netPrice - taxes) <= 0.010001 &&
+    cart.lineItems.every((item) => !!item.price) &&
+    cart.deliveries.every((delivery) => delivery.shippingCosts.totalPrice >= 0)
+  );
 }

@@ -1,3 +1,4 @@
+import { storefrontOrigin } from "@/lib/shopware/config";
 import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +13,6 @@ import { HistoryFilm } from "./history-film";
 import { SectionStack } from "./section-stack";
 import styles from "./about.module.css";
 
-const source = "https://viero-deutschland.de/UEber-uns/";
 const heroImage = "/brand/about/iron-3.webp";
 export async function generateMetadata() {
   const about = await getAbout();
@@ -142,7 +142,9 @@ export default async function AboutPage() {
         ) : (
           <div className={styles.unavailable}>
             <p>Die Inhalte sind vorübergehend nicht verfügbar.</p>
-            <a href={source}>Viero Geschichte im Viero-Shop ↗</a>
+            <a href={storefrontOrigin() + "/UEber-uns/"}>
+              Viero Geschichte im Viero-Shop ↗
+            </a>
           </div>
         )}
         <section

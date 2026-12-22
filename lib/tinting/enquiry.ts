@@ -74,4 +74,3 @@ export function formatTintEnquiry(v: TintEnquiry) {
   ].join("\n\n");
 }
 export const nativeTintFormId = "01916a079e4b7378932f08feeba2ba8c";
-export const nativeTintPage = "https://viero-deutschland.de/Toenung/";

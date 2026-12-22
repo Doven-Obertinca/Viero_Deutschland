@@ -13,6 +13,9 @@ export const transactionSchema = z.object({
   stateMachineState: z.object({ technicalName: z.string() }),
 });
 export async function paymentAllowed(id: string, customer: Customer) {
+  return !!(await eligibleTransaction(id, customer));
+}
+export async function eligibleTransaction(id: string, customer: Customer) {
   const result = await storeRequest(
     "/order",
     z.object({
@@ -57,10 +60,9 @@ export async function paymentAllowed(id: string, customer: Customer) {
   )
     return false;
   const kind = paymentKind(tx.paymentMethod);
-  return (
-    kind !== null &&
-    (kind !== "invoice" || (await invoiceEligible(customer, id)))
-  );
+  if (!kind || (kind === "invoice" && !(await invoiceEligible(customer, id))))
+    return false;
+  return tx;
 }
 
 // An open offline payment is awaiting a bank transfer/invoice settlement,

@@ -128,9 +128,15 @@ export const contextSchema = z
       .passthrough(),
     currency: z.object({ isoCode: z.string() }).passthrough(),
     languageIdChain: z.array(z.string()).optional(),
+    customer: z.unknown().optional(),
+    context: z
+      .object({ taxState: z.string().optional() })
+      .passthrough()
+      .optional(),
     taxState: z.string().optional(),
   })
-  .passthrough();
+  .passthrough()
+  .transform((c) => ({ ...c, taxState: c.taxState ?? c.context?.taxState }));
 export type StoreContext = z.infer<typeof contextSchema>;
 export const productListSchema = z
   .object({ elements: z.array(productSchema), total: z.number().optional() })

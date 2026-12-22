@@ -36,6 +36,7 @@ export async function durableSubmission(
         },
         body: JSON.stringify(args),
         cache: "no-store",
+        redirect: "error",
         signal: AbortSignal.timeout(10000),
       });
       if (!response.ok) throw new SubmissionStoreError();

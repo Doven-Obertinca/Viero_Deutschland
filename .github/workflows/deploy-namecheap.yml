@@ -1,74 +1,78 @@
 name: Deploy Viero to Namecheap
-
 on:
   workflow_dispatch:
-
+    inputs:
+      target:
+        type: choice
+        options: [preview, production]
+        default: preview
+        required: true
+      operation:
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+        required: true
 permissions:
   contents: read
-
 concurrency:
   group: viero-namecheap-deployment
   cancel-in-progress: false
-
 jobs:
   deploy:
+    environment: viero-${{ inputs.target }}
     runs-on: ubuntu-latest
-
+    env:
+      SITE_URL: ${{ inputs.target == 'production' && 'https://viero-deutschland.de' || 'https://viero-frontend.pinkaffe.de' }}
+      SHOPWARE_STORE_API_URL: ${{ inputs.target == 'production' && 'https://shopware.viero-deutschland.de/store-api' || 'https://viero-deutschland.de/store-api' }}
+      VIERO_RELEASE_MODE: preview
+      VIERO_LAUNCH_APPROVED: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+      RELEASE: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: '24'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: inputs.operation == 'deploy'
+        with:
+          node-version: "24"
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Next.js
-        env:
-          SITE_URL: https://viero-frontend.pinkaffe.de
-          VIERO_RELEASE_MODE: preview
-          VIERO_LAUNCH_APPROVED: 'false'
-          SHOPWARE_STORE_API_URL: https://viero-deutschland.de/store-api
-        run: npm run build
-
-      - name: Package standalone application
+      - name: Validate and package standalone server
+        if: inputs.operation == 'deploy'
         run: |
-          mkdir -p deploy-package
-          cp -a .next/standalone/. deploy-package/
-          mkdir -p deploy-package/.next
-          cp -a .next/static deploy-package/.next/static
-          cp -a public deploy-package/public
-          tar -czf viero-release.tar.gz -C deploy-package .
-
-      - name: Configure SSH
+          set -euo pipefail
+          npm ci
+          npm run typecheck
+          npm run lint
+          env -u SITE_URL -u SHOPWARE_STORE_API_URL -u VIERO_RELEASE_MODE -u VIERO_LAUNCH_APPROVED npm test
+          npm run build
+          bash scripts/test-namecheap-release.sh
+          cp -a .next/static .next/standalone/.next/static
+          cp -a public .next/standalone/public
+          test -z "$(find .next/standalone -name '.env*' -print -quit)"
+          npm run release:smoke
+          tar -czf "$RELEASE.tar.gz" -C .next/standalone .
+          sha256sum "$RELEASE.tar.gz" > "$RELEASE.sha256"
+      - name: Select version and request Passenger restart
         env:
           SSH_PRIVATE_KEY: ${{ secrets.NAMECHEAP_SSH_KEY }}
           SSH_HOST: ${{ secrets.NAMECHEAP_HOST }}
           SSH_PORT: ${{ secrets.NAMECHEAP_PORT }}
+          SSH_USER: ${{ secrets.NAMECHEAP_USER }}
+          HOST_KEYS: ${{ secrets.NAMECHEAP_KNOWN_HOSTS }}
+          TARGET: ${{ inputs.target }}
+          OPERATION: ${{ inputs.operation }}
         run: |
+          set -euo pipefail
+          umask 077
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
-
-      - name: Upload release
-        env:
-          SSH_HOST: ${{ secrets.NAMECHEAP_HOST }}
-          SSH_PORT: ${{ secrets.NAMECHEAP_PORT }}
-          SSH_USER: ${{ secrets.NAMECHEAP_USER }}
-        run: |
-          scp -P "$SSH_PORT" viero-release.tar.gz "$SSH_USER@$SSH_HOST:/home/$SSH_USER/viero-next-release/"
-
-      - name: Extract release
-        env:
-          SSH_HOST: ${{ secrets.NAMECHEAP_HOST }}
-          SSH_PORT: ${{ secrets.NAMECHEAP_PORT }}
-          SSH_USER: ${{ secrets.NAMECHEAP_USER }}
-        run: |
-          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
-            'cd ~/viero-next-release && tar -xzf viero-release.tar.gz'
+          printf '%s\n' "${HOST_KEYS:?}" > ~/.ssh/known_hosts
+          remote="$SSH_USER@$SSH_HOST"
+          root=viero-next-release
+          if [[ "$TARGET" == production ]]; then root=viero-production; fi
+          if [[ "$OPERATION" == deploy ]]; then
+            scp -o StrictHostKeyChecking=yes -P "$SSH_PORT" "$RELEASE.tar.gz" "$RELEASE.sha256" "$remote:$root/"
+          fi
+          ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
+            "bash -s -- '$TARGET' '$OPERATION' '$RELEASE'" < scripts/namecheap-release.sh

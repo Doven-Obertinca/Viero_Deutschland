@@ -8,6 +8,7 @@ import { storeRequest } from "./client";
 const option = z.object({
   id: z.string(),
   name: z.string(),
+  active: z.boolean().optional(),
   technicalName: z.string().nullish(),
   translated: z.object({ name: z.string().nullish() }).nullish(),
 });
@@ -50,6 +51,7 @@ export async function checkoutDetails() {
           z.object({
             id: z.string(),
             company: z.string().nullish(),
+            countryId: z.string().optional(),
             firstName: z.string(),
             lastName: z.string(),
             street: z.string(),

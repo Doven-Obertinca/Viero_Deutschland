@@ -1,15 +1,26 @@
+import { RegisterForm } from "@/components/account/register-form";
+import styles from "@/components/account/registration.module.css";
 import { Suspense } from "react";
 import { RecommendationSection } from "@/components/recommendations/recommendation-section";
 import { cartImages } from "@/lib/shopware/cart-images";
 import { CartImage } from "@/components/product/cart-image";
 import { PaymentSubmit } from "./payment-submit";
 import { cookies } from "next/headers";
-import { reviewKey, reviewCookie } from "@/lib/shopware/checkout-review";
+import {
+  reviewKey,
+  reviewCookie,
+  validOrderPrice,
+} from "@/lib/shopware/checkout-review";
 import { readSessionToken } from "@/lib/shopware/session";
 import { CheckoutFields } from "./checkout-fields";
 import { checkoutDetails } from "@/lib/shopware/checkout";
 import Link from "next/link";
-import { canPurchase, getCustomer } from "@/lib/shopware/account";
+import {
+  canCheckout,
+  getCheckoutCustomer,
+  hasBusinessPrivileges,
+} from "@/lib/shopware/account";
+import { pendingMessage, isPendingBusiness } from "@/lib/shopware/account";
 import { getContext } from "@/lib/shopware/context";
 import { getCart, money } from "@/lib/shopware/cart";
 import { order } from "../warenkorb/actions";
@@ -54,9 +65,28 @@ export default async function Checkout({
 }) {
   const params = await searchParams;
 
-  const customer = await getCustomer();
+  const customer = await getCheckoutCustomer();
 
-  if (!customer || !canPurchase(customer)) {
+  if (!customer && params.schritt === "gast")
+    return (
+      <main className={styles.page}>
+        <h1>Als Gast bestellen</h1>
+        <p>Ohne Passwort und ohne Kundenkonto. Alle Preise inklusive MwSt.</p>
+        {!releasePolicy().writes && (
+          <p role="status">
+            Testmodus: Bestellungen können derzeit nicht abgeschlossen werden.
+          </p>
+        )}
+        <RegisterForm
+          personal
+          guest
+          disabled={!releasePolicy().writes}
+          states={[]}
+        />
+        <Link href="/kasse">Zurück zur Anmeldung</Link>
+      </main>
+    );
+  if (!customer || !canCheckout(customer)) {
     return (
       <main className="viero-checkout">
         <div className="viero-checkout-container">
@@ -68,8 +98,8 @@ export default async function Checkout({
             <h1>Willkommen bei Viero.</h1>
 
             <p>
-              Melden Sie sich mit Ihrem Geschäftskonto an, um Ihre Bestellung
-              abzuschließen.
+              Melden Sie sich für Ihre Geschäftskonditionen an oder bestellen
+              Sie privat als Gast.
             </p>
           </div>
 
@@ -81,7 +111,7 @@ export default async function Checkout({
 
               <p>
                 {customer
-                  ? "Für die Bestellung ist ein freigeschaltetes Geschäftskonto erforderlich."
+                  ? "Für die Bestellung ist ein freigeschaltetes Kundenkonto erforderlich."
                   : "Melden Sie sich an oder registrieren Sie Ihr Unternehmen."}
               </p>
 
@@ -98,8 +128,19 @@ export default async function Checkout({
                 className="viero-checkout-text-link"
                 href="/konto/registrieren"
               >
-                Geschäftskonto registrieren
+                Geschäftskundenkonto erstellen
               </Link>
+              <p>
+                {!customer && (
+                  <>
+                    <Link href="/kasse?schritt=gast">Als Gast bestellen</Link>
+                    <br />
+                  </>
+                )}
+                <Link href="/konto/registrieren?typ=privat">
+                  Privatkunde? Hier registrieren
+                </Link>
+              </p>
             </div>
           </div>
         </div>
@@ -109,6 +150,16 @@ export default async function Checkout({
 
   const [cart, ctx] = await Promise.all([getCart(), getContext()]);
 
+  if (
+    cart &&
+    !hasBusinessPrivileges(customer) &&
+    cart.price.taxStatus !== "gross"
+  )
+    return (
+      <main className="commerce-page" role="alert">
+        Bruttopreise sind derzeit nicht verfügbar. Bitte kontaktieren Sie uns.
+      </main>
+    );
   const images = await cartImages(cart?.lineItems ?? []);
   const currency = ctx.currency.isoCode;
 
@@ -200,6 +251,7 @@ export default async function Checkout({
         </div>
 
         {/* PROGRESS */}
+        {isPendingBusiness(customer) && <p role="status">{pendingMessage}</p>}
 
         {hasItems && <CheckoutProgress currentStep={currentStep} />}
 
@@ -210,9 +262,14 @@ export default async function Checkout({
             {params.fehler === "unklar" ? (
               <>
                 Der Bestellstatus konnte nicht bestätigt werden. Bitte prüfen
-                Sie zuerst <Link href="/konto">Ihre Bestellungen</Link>, bevor
-                Sie erneut bestellen. Eine erneute automatische Übermittlung
-                erfolgt nicht.
+                Sie zuerst{" "}
+                {customer.guest ? (
+                  "Ihr E-Mail-Postfach"
+                ) : (
+                  <Link href="/konto">Ihre Bestellungen</Link>
+                )}
+                , bevor Sie erneut bestellen. Eine erneute automatische
+                Übermittlung erfolgt nicht.
               </>
             ) : (
               "Ihre Angaben konnten nicht vollständig verarbeitet werden. Bitte prüfen Sie Ihre Bestellung und versuchen Sie es erneut."
@@ -491,12 +548,17 @@ export default async function Checkout({
 
                 <div className="viero-checkout-summary-prices">
                   <div className="viero-checkout-summary-row">
-                    <span>Nettobetrag</span>
+                    <span>Gesamt netto inkl. Versand</span>
                     <span>{fmt(cart.price.netPrice)}</span>
                   </div>
 
                   <div className="viero-checkout-summary-row">
-                    <span>Versand</span>
+                    <span>
+                      Bereits enthaltener Versand{" "}
+                      {cart.price.taxStatus === "gross"
+                        ? "(brutto)"
+                        : "(netto)"}
+                    </span>
                     <span>{fmt(shippingTotal)}</span>
                   </div>
 
@@ -509,7 +571,10 @@ export default async function Checkout({
                 {/* TOTAL */}
 
                 <div className="viero-checkout-summary-total">
-                  <span>Gesamtbetrag</span>
+                  <span>
+                    Gesamtbetrag{" "}
+                    {cart.price.taxStatus === "gross" ? "inkl. MwSt." : ""}
+                  </span>
 
                   <strong>{fmt(cart.price.totalPrice)}</strong>
                 </div>
@@ -518,13 +583,14 @@ export default async function Checkout({
 
                 {!releasePolicy().writes && (
                   <p role="status">
-                    Vorschau: Bestellungen sind noch nicht freigeschaltet.
+                    Testmodus: Bestellungen können derzeit nicht abgeschlossen
+                    werden.
                   </p>
                 )}
-                {review && releasePolicy().writes && (
+                {review && (
                   <form
                     className="viero-checkout-submit purchase-controls"
-                    action={order}
+                    action={releasePolicy().writes ? order : undefined}
                   >
                     <input
                       type="hidden"
@@ -532,7 +598,44 @@ export default async function Checkout({
                       value={cart.price.totalPrice}
                     />
 
-                    <PaymentSubmit label="Zahlungspflichtig bestellen" />
+                    <label>
+                      <input type="checkbox" name="terms" required /> Ich
+                      akzeptiere die{" "}
+                      <a
+                        href="https://viero-deutschland.de/agb/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        AGB
+                      </a>{" "}
+                      und habe die{" "}
+                      <a
+                        href="https://viero-deutschland.de/Datenschutz/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Datenschutzhinweise
+                      </a>{" "}
+                      gelesen.
+                    </label>
+                    {releasePolicy().writes &&
+                      !validOrderPrice(
+                        cart,
+                        !hasBusinessPrivileges(customer),
+                      ) && (
+                        <p role="alert">
+                          Die Preisangaben sind unvollständig oder
+                          widersprüchlich. Bitte prüfen Sie den Warenkorb.
+                        </p>
+                      )}
+                    {releasePolicy().writes &&
+                    validOrderPrice(cart, !hasBusinessPrivileges(customer)) ? (
+                      <PaymentSubmit label="Zahlungspflichtig bestellen" />
+                    ) : (
+                      <button type="button" disabled>
+                        Zahlungspflichtig bestellen
+                      </button>
+                    )}
                   </form>
                 )}
 

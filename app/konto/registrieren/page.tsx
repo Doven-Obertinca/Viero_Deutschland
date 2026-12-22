@@ -2,6 +2,7 @@ import {
   registrationChannel,
   realPreviewRegistration,
 } from "@/lib/shopware/registration-policy";
+import { consumerGroupId } from "@/lib/shopware/account";
 import Link from "next/link";
 import { z } from "zod";
 import { storeRequest } from "@/lib/shopware/client";
@@ -11,9 +12,12 @@ export const metadata = { title: "Als Geschäftskunde registrieren" };
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ eingereicht?: string }>;
+  searchParams: Promise<{ typ?: string; eingereicht?: string }>;
 }) {
-  const enabled = !!registrationChannel();
+  const personal = (await searchParams).typ === "privat";
+  const enabled =
+    !!registrationChannel() &&
+    (!personal || (!!consumerGroupId() && !realPreviewRegistration()));
   const status = (await searchParams).eingereicht;
   const submitted = status === "1" || status === "bestaetigen";
   const states =
@@ -30,30 +34,54 @@ export default async function RegisterPage({
           .catch(() => []);
   return (
     <section className={styles.page}>
-      <h1>Als Geschäftskunde registrieren</h1>
+      <h1>
+        {personal
+          ? "Als Privatkunde registrieren"
+          : "Als Geschäftskunde registrieren"}
+      </h1>
+      <p>
+        <Link
+          href={
+            personal ? "/konto/registrieren" : "/konto/registrieren?typ=privat"
+          }
+        >
+          {personal
+            ? "Geschäftskundenkonto erstellen"
+            : "Privatkunde? Hier registrieren"}
+        </Link>
+      </p>
       {!enabled ? (
         <p role="status">
-          Die Registrierung ist in dieser Vorschau deaktiviert. Bestehende
-          Kunden können sich anmelden.
+          Die Registrierung ist derzeit deaktiviert. Bestehende Kunden können
+          sich anmelden.
         </p>
       ) : status === "bestaetigen" ? (
         <p role="status">
           Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link in Ihrem
-          Postfach. Ihr Geschäftskonto muss anschließend freigegeben werden.
+          Postfach.{" "}
+          {!personal &&
+            "Nach der Bestätigung können Sie regulär bestellen. Geschäftskonditionen gelten ab Freigabe."}
         </p>
       ) : submitted ? (
         <p role="status">
           Ihre Registrierung wurde übermittelt. Bitte prüfen Sie Ihr
-          E-Mail-Postfach auf weitere Schritte zur Bestätigung und Freigabe
-          Ihres Geschäftskontos.
+          E-Mail-Postfach auf weitere Schritte zur Bestätigung.{" "}
+          {!personal && "Wir prüfen Ihre Anfrage zur Freigabe."}
         </p>
       ) : (
         <>
           <p className={styles.intro}>
-            Unsere Angebote im Geschäftskundenbereich richten sich
-            ausschließlich an Gewerbetreibende und Unternehmen im Sinne des § 14
-            BGB (B2B), in Ausübung ihrer gewerblichen bzw. selbständigen
-            beruflichen Tätigkeit.
+            {personal ? (
+              "Für private Bestellungen benötigen Sie keine Firmenangaben."
+            ) : (
+              <>
+                Für Maler, Architekten und Fachbetriebe. Unsere Angebote im
+                Geschäftskundenbereich richten sich ausschließlich an
+                Gewerbetreibende und Unternehmen im Sinne des § 14 BGB (B2B), in
+                Ausübung ihrer gewerblichen bzw. selbständigen beruflichen
+                Tätigkeit.
+              </>
+            )}
           </p>
           {realPreviewRegistration() && (
             <p role="status">
@@ -62,7 +90,11 @@ export default async function RegisterPage({
               Testadresse.
             </p>
           )}
-          <RegisterForm states={states} />
+          <RegisterForm
+            key={String(personal)}
+            personal={personal}
+            states={states}
+          />
         </>
       )}
       <p>

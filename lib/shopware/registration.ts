@@ -1,7 +1,11 @@
 import "server-only";
+import { guestGroupId } from "./guest";
 import { shopwareConfig } from "./config";
-import { registrationChannel } from "./registration-policy";
-import { businessGroupId } from "./account";
+import {
+  registrationChannel,
+  realPreviewRegistration,
+} from "./registration-policy";
+import { businessGroupId, consumerGroupId } from "./account";
 import {
   readSessionToken,
   saveSessionToken,
@@ -32,10 +36,29 @@ const registration = z.object({
 export async function registerCustomer(
   form: FormData,
   session = { read: readSessionToken, save: saveSessionToken },
+  guest = false,
 ) {
   if (!registrationChannel())
     return "In dieser Vorschau ist die Registrierung deaktiviert. Es wurde kein Konto angelegt.";
-  const parsed = registration.safeParse(Object.fromEntries(form));
+  if (guest && !guestGroupId())
+    return "Im Testmodus ist die Gastbestellung deaktiviert.";
+  const privateAccount = guest || form.get("accountType") === "private";
+  if (
+    !guest &&
+    privateAccount &&
+    (!consumerGroupId() || realPreviewRegistration())
+  )
+    return "Die Registrierung für Privatkunden ist derzeit deaktiviert.";
+  const parsed = registration
+    .extend({
+      password: guest ? z.undefined() : registration.shape.password,
+      company: privateAccount ? field.optional() : field,
+    })
+    .safeParse({
+      ...Object.fromEntries(form),
+      ...(guest ? { password: undefined } : {}),
+      ...(privateAccount ? { company: undefined, vatId: undefined } : {}),
+    });
   if (!parsed.success) {
     switch (parsed.error.issues[0]?.path[0]) {
       case "email":
@@ -101,10 +124,12 @@ export async function registerCustomer(
           token = value;
         },
         body: {
-          requestedGroupId: businessGroupId,
+          ...(privateAccount
+            ? { accountType: "private" }
+            : { requestedGroupId: businessGroupId, accountType: "business" }),
           salutationId: "8d43c89f7bed473ca0e5a2f25860f1ba",
-          accountType: "business",
-          guest: false,
+
+          guest,
           company,
           firstName,
           lastName,
@@ -127,7 +152,9 @@ export async function registerCustomer(
                   salutationId: "8d43c89f7bed473ca0e5a2f25860f1ba",
                   firstName: delivery.shippingFirst,
                   lastName: delivery.shippingLast,
-                  company: delivery.shippingCompany || company,
+                  company: guest
+                    ? undefined
+                    : delivery.shippingCompany || company,
                   street: delivery.shippingStreet,
                   zipcode: delivery.shippingZip,
                   city: delivery.shippingCity,
@@ -168,10 +195,25 @@ export async function registerCustomer(
     try {
       const authenticated = await storeRequest(
         "/account/customer",
-        z.object({ id: z.string(), guest: z.literal(false) }),
+        z.object({
+          id: z.string(),
+          guest: z.literal(guest),
+          active: z.boolean().optional(),
+          groupId: z.string().optional(),
+          accountType: z.string().optional(),
+          requestedGroupId: z.string().nullish(),
+        }),
         { contextToken: token },
       );
-      if (authenticated.id === customer.id) {
+      if (
+        authenticated.id === customer.id &&
+        authenticated.active !== false &&
+        (!privateAccount ||
+          (authenticated.accountType === "private" &&
+            authenticated.groupId ===
+              (guest ? guestGroupId() : consumerGroupId()) &&
+            !authenticated.requestedGroupId))
+      ) {
         await session.save(token);
         return "authenticated";
       }

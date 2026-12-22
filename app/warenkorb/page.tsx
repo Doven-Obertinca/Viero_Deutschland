@@ -66,6 +66,20 @@ export default async function Cart({
                   "Für diesen Warenkorb ist keine Zahlungsart verfügbar."}
             </p>
             <p className="order-total">
+              {cart.price.taxStatus === "gross"
+                ? "Artikel inkl. MwSt."
+                : cart.price.taxStatus === "net"
+                  ? "Artikel zzgl. MwSt."
+                  : cart.price.taxStatus === "tax-free"
+                    ? "Steuerfrei"
+                    : ""}
+              {cart.deliveries.map((d, i) => (
+                <span key={i}>
+                  {" "}
+                  Enthaltener Versand{" "}
+                  {money(d.shippingCosts.totalPrice, currency)}
+                </span>
+              ))}{" "}
               Gesamt <strong>{money(cart.price.totalPrice, currency)}</strong>
             </p>
             <Link className="commerce-link" href="/kasse">

@@ -36,22 +36,20 @@ export const getProductInContext = cache(
     ).product,
 );
 export const getProduct = cache((id: string) => getProductInContext(id));
-export const getVariants = cache((parentId: string) =>
-  storeRequest("/product", productListSchema, {
-    body: {
-      limit: 100,
-      filter: [{ type: "equals", field: "parentId", value: parentId }],
-      associations: productAssociations,
-    },
-  }),
-);
-
-// Read the complete catalogue so filtering never stops at the first page.
-export const getCatalogProducts = cache(async () => {
+// Read every page for both catalogue filters and variant swatches.
+export const getVariants = cache(async (parentId: string) => {
+  const elements = await loadProducts(parentId);
+  return { elements, total: elements.length };
+});
+export const getCatalogProducts = cache(() => loadProducts());
+async function loadProducts(parentId?: string) {
   const products = new Map<string, z.infer<typeof productSchema>>();
   for (let page = 1; ; page++) {
     const result = await storeRequest("/product", productListSchema, {
       body: {
+        ...(parentId
+          ? { filter: [{ type: "equals", field: "parentId", value: parentId }] }
+          : {}),
         limit: 100,
         page,
         "total-count-mode": 1,
@@ -71,7 +69,7 @@ export const getCatalogProducts = cache(async () => {
       throw new Error("Catalogue pagination did not advance");
   }
   return [...products.values()];
-});
+}
 
 // Request-scoped memoization only: prices must stay in the current customer context.
 export const getProductsByIds = cache(async (idsKey: string) => {

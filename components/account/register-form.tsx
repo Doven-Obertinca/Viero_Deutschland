@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
+import { startGuest } from "@/app/kasse/settings";
 import { registerBusiness } from "@/app/konto/registrieren/actions";
 import styles from "./registration.module.css";
 const country = "21de0a5a49fe4edba4ec0447c347efa4";
@@ -39,9 +40,11 @@ function Field({
 }
 function Address({
   shipping = false,
+  personal = false,
   states,
 }: {
   shipping?: boolean;
+  personal?: boolean;
   states: State[];
 }) {
   const prefix = shipping ? "shipping" : "billing";
@@ -51,9 +54,11 @@ function Address({
       <div className={styles.grid}>
         {shipping && (
           <>
-            <Field name="shippingFirst" label="Vorname Ansprechpartner" />
-            <Field name="shippingLast" label="Nachname Ansprechpartner" />
-            <Field name="shippingCompany" label="Firma" required={false} />
+            <Field name="shippingFirst" label="Vorname" />
+            <Field name="shippingLast" label="Nachname" />
+            {!personal && (
+              <Field name="shippingCompany" label="Firma" required={false} />
+            )}
           </>
         )}
         <Field
@@ -99,40 +104,58 @@ function Address({
     </fieldset>
   );
 }
-export function RegisterForm({ states }: { states: State[] }) {
-  const [error, action, pending] = useActionState(registerBusiness, ""),
+export function RegisterForm({
+  states,
+  personal,
+  guest = false,
+  disabled = false,
+}: {
+  states: State[];
+  personal: boolean;
+  guest?: boolean;
+  disabled?: boolean;
+}) {
+  const [error, action, pending] = useActionState(
+      guest ? startGuest : registerBusiness,
+      "",
+    ),
     [shipping, setShipping] = useState(false);
   return (
     <form action={action}>
+      <input
+        type="hidden"
+        name="accountType"
+        value={personal ? "private" : "business"}
+      />
       <fieldset>
         <legend>Persönliche Informationen</legend>
         <div className={styles.grid}>
-          <Field
-            name="firstName"
-            label="Vorname Ansprechpartner"
-            autoComplete="given-name"
-          />
-          <Field
-            name="lastName"
-            label="Nachname Ansprechpartner"
-            autoComplete="family-name"
-          />
-          <Field name="company" label="Firma" autoComplete="organization" />
-          <Field name="vatId" label="Umsatzsteuer-ID" required={false} />
+          <Field name="firstName" label="Vorname" autoComplete="given-name" />
+          <Field name="lastName" label="Nachname" autoComplete="family-name" />
+          {!personal && (
+            <>
+              <Field name="company" label="Firma" autoComplete="organization" />
+              <Field name="vatId" label="Umsatzsteuer-ID" required={false} />
+            </>
+          )}
           <Field
             name="email"
-            label="Neue E-Mail-Adresse"
+            label="E-Mail-Adresse"
             type="email"
             autoComplete="email"
           />
-          <Field
-            name="password"
-            label="Passwort"
-            type="password"
-            autoComplete="new-password"
-          />
+          {!guest && (
+            <Field
+              name="password"
+              label="Passwort"
+              type="password"
+              autoComplete="new-password"
+            />
+          )}
         </div>
-        <small>Das Passwort muss mindestens 8 Zeichen lang sein.</small>
+        {!guest && (
+          <small>Das Passwort muss mindestens 8 Zeichen lang sein.</small>
+        )}
       </fieldset>
       <Address states={states} />
       <label className={styles.check}>
@@ -144,7 +167,7 @@ export function RegisterForm({ states }: { states: State[] }) {
         />
         Lieferadresse weicht von Rechnungsadresse ab.
       </label>
-      {shipping && <Address shipping states={states} />}
+      {shipping && <Address shipping personal={personal} states={states} />}
       <fieldset>
         <legend>Datenschutz</legend>
         <label className={styles.check}>
@@ -172,8 +195,14 @@ export function RegisterForm({ states }: { states: State[] }) {
       </fieldset>
       <p>Die mit einem Stern (*) markierten Felder sind Pflichtfelder.</p>
       {error && <p role="alert">{error}</p>}
-      <button disabled={pending}>
-        {pending ? "Wird gesendet …" : "Registrieren"}
+      <button disabled={pending || disabled}>
+        {pending
+          ? "Wird gesendet …"
+          : guest
+            ? "Weiter zur Kasse"
+            : personal
+              ? "Privatkonto erstellen"
+              : "Geschäftskundenkonto erstellen"}
       </button>
     </form>
   );

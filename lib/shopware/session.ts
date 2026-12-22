@@ -1,4 +1,5 @@
 import "server-only";
+import { reviewCookie } from "./checkout-review";
 import { cookies } from "next/headers";
 export const SESSION_COOKIE = "viero-context";
 export const validContextToken = (token: string) =>
@@ -19,7 +20,9 @@ export async function readSessionToken() {
 }
 export async function saveSessionToken(token: string) {
   if (!validContextToken(token)) throw new Error("Invalid context token");
-  (await cookies()).set(SESSION_COOKIE, token, {
+  const jar = await cookies();
+  jar.delete(reviewCookie);
+  jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -27,5 +30,7 @@ export async function saveSessionToken(token: string) {
   });
 }
 export async function clearSessionToken() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(reviewCookie);
+  jar.delete(SESSION_COOKIE);
 }

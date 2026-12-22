@@ -215,14 +215,22 @@ test("private commerce routes have HTTP noindex and private no-store without cha
     "/kasse/bestellung",
     "/warenkorb",
   ]) {
-    const response = await proxy(new NextRequest(`https://example.com${path}`));
+    const response = await proxy(
+      new NextRequest(`https://viero-deutschland.de${path}`, {
+        headers: { host: "viero-deutschland.de" },
+      }),
+    );
     assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   }
   assert.equal(
-    (await proxy(new NextRequest("https://example.com/produkte"))).headers.get(
-      "X-Robots-Tag",
-    ),
+    (
+      await proxy(
+        new NextRequest("https://viero-deutschland.de/produkte", {
+          headers: { host: "viero-deutschland.de" },
+        }),
+      )
+    ).headers.get("X-Robots-Tag"),
     null,
   );
   const rules = robots().rules as { disallow: string[] };
@@ -479,7 +487,7 @@ test("real sitemap route includes images and listing CMS categories, excludes al
   const previousFetch = globalThis.fetch;
   const previousUrl = process.env.SHOPWARE_STORE_API_URL;
   const previousKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
-  process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
+
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test-only";
   try {
     globalThis.fetch = async (input) => {
@@ -534,6 +542,7 @@ test("legacy product aliases redirect before streaming using anonymous source lo
   const previousFetch = globalThis.fetch;
   const previousUrl = process.env.SHOPWARE_STORE_API_URL;
   const previousKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
+
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test-key";
   try {

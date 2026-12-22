@@ -39,9 +39,12 @@ export default async function LoginPage({
         </a>
         <div className={styles.registerPrompt}>
           <p>Noch kein Kundenkonto?</p>
-          <Link href="/konto/registrieren">
-            Als Geschäftskunde registrieren
-          </Link>
+          <Link href="/konto/registrieren">Geschäftskundenkonto erstellen</Link>
+          <p>
+            <Link href="/konto/registrieren?typ=privat">
+              Privatkunde? Hier registrieren
+            </Link>
+          </p>
         </div>
       </section>
     </div>
