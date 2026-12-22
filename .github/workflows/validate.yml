@@ -16,11 +16,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: env -u SITE_URL -u VIERO_RELEASE_MODE -u VIERO_LAUNCH_APPROVED npm test
       - run: npm run build
+      - run: bash scripts/test-namecheap-ops.sh
+      - run: bash scripts/test-namecheap-release.sh
       - run: npm run release:smoke

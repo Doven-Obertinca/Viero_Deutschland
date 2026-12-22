@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 case "$1" in
   preview) root="$HOME/viero-next-release" ;;
-  production) root="$HOME/viero-production" ;;
+  production) echo "Use scripts/namecheap-local.sh" >&2; exit 2 ;;
   *) exit 2 ;;
 esac
 cd "$root"

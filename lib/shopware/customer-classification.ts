@@ -25,7 +25,7 @@ export function classifyCustomer(
   if (customer.accountType === "business" && customer.guest === false) {
     if (
       customer.groupId === businessGroupId &&
-      !customer.requestedGroupId
+      customer.requestedGroupId == null
     )
       return "approved-business";
     if (
@@ -47,7 +47,7 @@ export function classifyCustomer(
   if (
     customer.accountType === "private" &&
     customer.groupId === standard &&
-    !customer.requestedGroupId
+    customer.requestedGroupId == null
   )
     return "private";
 

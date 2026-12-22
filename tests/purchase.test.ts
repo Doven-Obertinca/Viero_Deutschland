@@ -33,7 +33,13 @@ test("one reviewed order, owned card payment and authoritative paid state", asyn
         return Response.json({ result: cmd === "SET" ? "OK" : 1 });
       }
       if (path === "/store-api/context")
-        return Response.json({ salesChannel: { id: vieroChannelId } });
+        return Response.json({
+          salesChannel: { id: vieroChannelId },
+          currency: { isoCode: "EUR" },
+          customer: customer,
+          currentCustomerGroup: { id: businessGroupId, displayGross: false },
+          taxState: "net",
+        });
       if (path === "/store-api/checkout/order") {
         orders++;
         return Response.json({ id });

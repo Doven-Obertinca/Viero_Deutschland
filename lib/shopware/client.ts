@@ -4,7 +4,7 @@ import {
   registrationChannel,
   realPreviewRegistration,
 } from "./registration-policy";
-import { guestGroupId, standardGroupId } from "./guest";
+import { businessGroupId, guestGroupId, standardGroupId } from "./guest";
 import { shopwareConfig } from "./config";
 import { readSessionToken } from "./session";
 import { previewRequestAllowed, releasePolicy } from "../release";
@@ -98,29 +98,27 @@ export async function storeRequest<T>(
       if (!context.ok) throw new Error("Unavailable context");
       const data = await context.json();
       channel = data.salesChannel?.id;
-      if (
-        (path === "/checkout/order" || path === "/handle-payment") &&
-        (data.customer?.guest === true ||
-          data.customer?.accountType === "private" ||
-          data.customer?.groupId === standardGroupId() ||
-          data.customer?.requestedGroupId)
-      ) {
+      if (path === "/checkout/order" || path === "/handle-payment") {
+        const customer = data.customer;
         const group = data.currentCustomerGroup;
+        const tax = data.taxState ?? data.context?.taxState;
+        const profile = classifyCustomer(customer);
+        const business = profile === "approved-business";
+        const expectedGroup = business ? businessGroupId : standardGroupId();
         if (
-          !group?.id ||
-          group.id !== standardGroupId() ||
-          data.customer.groupId !== group.id ||
-          !(
-            [
-              "private",
-              "pending-business",
-              "legacy-standard-price-business",
-            ].includes(classifyCustomer(data.customer))
-          ) ||
-          group.displayGross !== true ||
-          (data.taxState ?? data.context?.taxState) !== "gross"
+          profile === "ineligible" ||
+          typeof customer?.guest !== "boolean" ||
+          !expectedGroup ||
+          customer.groupId !== expectedGroup ||
+          group?.id !== expectedGroup ||
+          data.currency?.isoCode !== "EUR" ||
+          (data.context?.taxState != null && data.context.taxState !== tax) ||
+          typeof group.displayGross !== "boolean" ||
+          (!business && !group.displayGross) ||
+          (tax !== (group.displayGross ? "gross" : "net") &&
+            !(business && tax === "tax-free"))
         )
-          throw new Error("Invalid standard customer context");
+          throw new Error("Unverified customer pricing context");
       }
       if (registrationData?.accountType === "private") {
         const group = data.currentCustomerGroup;
