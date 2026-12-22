@@ -10,7 +10,7 @@ on:
       operation:
         type: choice
         options: [build, inspect, deploy, rollback]
-        default: deploy
+        default: build
         required: true
 permissions:
   contents: read
@@ -29,6 +29,11 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       RELEASE: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - name: Require guarded local promotion for production changes
+        if: inputs.target == 'production' && (inputs.operation == 'deploy' || inputs.operation == 'rollback')
+        run: |
+          echo "::error::Use scripts/namecheap-local.sh with a successful production build. See docs/namecheap-operations.md."
+          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -50,6 +55,7 @@ jobs:
           env -u SITE_URL -u SHOPWARE_STORE_API_URL -u VIERO_RELEASE_MODE -u VIERO_LAUNCH_APPROVED npm test
           npm run build
           bash scripts/test-namecheap-release.sh
+          bash scripts/test-namecheap-ops.sh
           cp -a .next/static .next/standalone/.next/static
           cp -a public .next/standalone/public
           test -z "$(find .next/standalone -name '.env*' -print -quit)"
@@ -98,17 +104,21 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "${HOST_KEYS:?}" > ~/.ssh/known_hosts
+          if [[ "$TARGET" == production ]]; then
+            [[ "$SSH_HOST" == 198.54.126.125 && "$SSH_PORT" == 21098 && "$SSH_USER" == dovedkhu ]]
+          fi
+          ssh-keygen -F "[$SSH_HOST]:$SSH_PORT" -f ~/.ssh/known_hosts >/dev/null
           remote="$SSH_USER@$SSH_HOST"
           root=viero-next-release
           if [[ "$TARGET" == production ]]; then root=viero-production; fi
           if [[ "$OPERATION" == inspect ]]; then
             [[ "$TARGET" == production ]]
-            ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
+            ssh -o BatchMode=yes -o ConnectTimeout=12 -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
               "bash -s -- production" < scripts/namecheap-inspect.sh
             exit 0
           fi
           if [[ "$OPERATION" == deploy ]]; then
             scp -o StrictHostKeyChecking=yes -P "$SSH_PORT" "$RELEASE.tar.gz" "$RELEASE.sha256" "$remote:$root/"
           fi
-          ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
+          ssh -o BatchMode=yes -o ConnectTimeout=12 -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
             "bash -s -- '$TARGET' '$OPERATION' '$RELEASE'" < scripts/namecheap-release.sh
