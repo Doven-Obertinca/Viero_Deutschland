@@ -9,7 +9,7 @@ on:
         required: true
       operation:
         type: choice
-        options: [inspect, deploy, rollback]
+        options: [build, inspect, deploy, rollback]
         default: deploy
         required: true
 permissions:
@@ -33,14 +33,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
-        if: inputs.operation == 'deploy'
+        if: inputs.operation == 'deploy' || inputs.operation == 'build'
         with:
           node-version: "24"
           cache: npm
       - name: Validate and package standalone server
-        if: inputs.operation == 'deploy'
+        if: inputs.operation == 'deploy' || inputs.operation == 'build'
         run: |
           set -euo pipefail
+          test "$(uname -s)" = Linux
+          test "$(node -p process.arch)" = x64
+          test "$(node -p 'process.versions.node.split(".")[0]')" = 24
           npm ci
           npm run typecheck
           npm run lint
@@ -53,7 +56,34 @@ jobs:
           npm run release:smoke
           tar -czf "$RELEASE.tar.gz" -C .next/standalone .
           sha256sum "$RELEASE.tar.gz" > "$RELEASE.sha256"
+      - name: Publish build-only artifact
+        if: inputs.operation == 'build'
+        uses: actions/upload-artifact@v4
+        with:
+          name: viero-production-${{ env.RELEASE }}
+          path: |
+            ${{ env.RELEASE }}.tar.gz
+            ${{ env.RELEASE }}.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Record build provenance
+        if: inputs.operation == 'build'
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          build_id="$(cat .next/standalone/.next/BUILD_ID)"
+          checksum="$(cut -d ' ' -f 1 "$RELEASE.sha256")"
+          {
+            echo "## Non-deployed production candidate"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Release ID: \`$RELEASE\`"
+            echo "- Next.js build ID: \`$build_id\`"
+            echo "- Archive SHA-256: \`$checksum\`"
+            echo "- Runtime activation and remote deployment: not performed"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Select version and request Passenger restart
+        if: inputs.operation != 'build'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.NAMECHEAP_SSH_KEY }}
           SSH_HOST: ${{ secrets.NAMECHEAP_HOST }}
