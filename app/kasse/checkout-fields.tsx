@@ -1,6 +1,6 @@
 "use client";
 import { PaymentOptions } from "./payment-options";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveCheckout } from "./settings";
 import type { checkoutDetails } from "@/lib/shopware/checkout";
 export function CheckoutFields({
@@ -12,6 +12,8 @@ export function CheckoutFields({
 }) {
   const [error, action, pending] = useActionState(saveCheckout, "");
 
+  const [source, setSource] = useState("");
+  const original = data.addresses.find((a) => a.id === source);
   const choices = (items: typeof data.countries) =>
     items.map((m) => (
       <option key={m.id} value={m.id}>
@@ -69,8 +71,8 @@ export function CheckoutFields({
               (m) => m.technicalName === "payment_invoicepayment",
             ) && (
               <p>
-                Die Zahlung auf Rechnung ist ab Ihrer zweiten Bestellung mit
-                einem registrierten Kundenkonto möglich.
+                Die Zahlung auf Rechnung ist für diese Bestellung nicht
+                verfügbar.
               </p>
             )}
           </>
@@ -88,8 +90,15 @@ export function CheckoutFields({
       </form>
       {!methods && (
         <details>
-          <summary>Neue Rechnungs- oder Lieferadresse eingeben</summary>
-          <form action={action}>
+          <summary>Adresse hinzufügen oder als Kopie bearbeiten</summary>
+          <label>
+            Vorlage
+            <select value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="">Neue Adresse</option>
+              {addresses}
+            </select>
+          </label>
+          <form key={source} action={action}>
             <input type="hidden" name="mode" value="address" />
             <label>
               Verwenden als
@@ -110,6 +119,7 @@ export function CheckoutFields({
                 {label}
                 <input
                   name={name}
+                  defaultValue={original?.[name as keyof typeof original] ?? ""}
                   required={name !== "company"}
                   maxLength={255}
                 />
@@ -117,7 +127,12 @@ export function CheckoutFields({
             ))}
             <label>
               Land
-              <select name="countryId" required>
+              <select
+                name="countryId"
+                defaultValue={original?.countryId ?? ""}
+                required
+              >
+                <option value="">Land wählen</option>
                 {choices(data.countries)}
               </select>
             </label>

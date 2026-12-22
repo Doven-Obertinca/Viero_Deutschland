@@ -1,5 +1,5 @@
-// Server-side release policy. A date passing never activates the shop by itself.
-export const earliestLaunch = Date.parse("2026-12-31T23:00:00.000Z");
+import acceptance from "../config/launch-acceptance.json";
+import { configuredPayments } from "./shopware/payment-methods";
 export const vieroChannelId = "01907421f12572c39efe08062d1036d5";
 const productionChannels = [
   vieroChannelId,
@@ -7,20 +7,40 @@ const productionChannels = [
   "98432def39fc4624b33213a56b8c944d", // Existing production Headless channel
 ];
 type Environment = Record<string, string | undefined>;
-export function releasePolicy(
-  env: Environment = process.env,
-  now = Date.now(),
-) {
+export const publicOrigin = "https://viero-deutschland.de";
+export const backendOrigin = "https://shopware.viero-deutschland.de";
+export function productionReady(env: Environment) {
+  const checks = acceptance.checks;
+  return (
+    env.SITE_URL === publicOrigin &&
+    env.SHOPWARE_STORE_API_URL === backendOrigin + "/store-api" &&
+    env.SHOPWARE_ENVIRONMENT === "production" &&
+    env.SHOPWARE_EXPECTED_CHANNEL_ID === vieroChannelId &&
+    env.VIERO_STAGING_WRITES !== "true" &&
+    !!env.SHOPWARE_STORE_API_ACCESS_KEY &&
+    configuredPayments(env).some((kind) => kind !== "invoice") &&
+    /^https:\/\/[a-z0-9.-]+\/?$/i.test(env.UPSTASH_REDIS_REST_URL ?? "") &&
+    !!env.UPSTASH_REDIS_REST_TOKEN &&
+    Object.keys(checks).length >= 9 &&
+    Object.values(checks).every((c) => c.passed === true && !!c.evidence.trim())
+  );
+}
+export function releasePolicy(env: Environment = process.env) {
   const live =
     env.VIERO_RELEASE_MODE === "live" &&
     env.VIERO_LAUNCH_APPROVED === "true" &&
-    now >= earliestLaunch;
+    productionReady(env);
   const staging =
+    ![publicOrigin, backendOrigin].includes(
+      (env.SHOPWARE_STORE_API_URL ?? "").split("/store-api")[0],
+    ) &&
     env.VIERO_RELEASE_MODE === "staging" &&
     env.SHOPWARE_ENVIRONMENT === "staging" &&
     env.VIERO_STAGING_WRITES === "true" &&
     /^[a-f0-9]{32}$/i.test(env.SHOPWARE_EXPECTED_CHANNEL_ID ?? "") &&
-    !productionChannels.includes(env.SHOPWARE_EXPECTED_CHANNEL_ID ?? "");
+    !productionChannels.includes(
+      env.SHOPWARE_EXPECTED_CHANNEL_ID?.toLowerCase() ?? "",
+    );
   return {
     live,
     writes: live || staging,

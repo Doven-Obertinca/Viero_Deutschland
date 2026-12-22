@@ -2284,6 +2284,14 @@ body:has(.signature-hero) .header :focus-within {
    CHECKOUT BUTTON
    ========================================================== */
 
+.viero-checkout-submit label {
+  line-height: 1.55;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.viero-checkout-submit label a {
+  text-decoration: underline;
+}
 .viero-checkout-submit {
   width: 100%;
   margin: 0 0 24px;
@@ -2296,7 +2304,9 @@ body:has(.signature-hero) .header :focus-within {
 
   width: 100%;
   min-height: 54px;
-  padding: 0.9rem 1.8rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0.9rem clamp(0.5rem, 3vw, 1.8rem);
 
   background: var(--button-primary);
   color: var(--button-primary-text);

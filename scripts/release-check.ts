@@ -1,5 +1,6 @@
+import { paymentKind } from "../lib/shopware/payment-methods";
 import { readFile } from "node:fs/promises";
-import { earliestLaunch, releasePolicy, vieroChannelId } from "../lib/release";
+import { productionReady, releasePolicy, vieroChannelId } from "../lib/release";
 
 async function main() {
   // Read-only: never deploys, changes DNS, writes Redis or places an order.
@@ -51,19 +52,10 @@ async function main() {
     process.env.SHOPWARE_EXPECTED_CHANNEL_ID === vieroChannelId,
   );
   check(
-    "Approved Vorkasse recipient and IBAN configured",
-    !!process.env.VIERO_TRANSFER_RECIPIENT && !!process.env.VIERO_TRANSFER_IBAN,
-  );
-  check(
     "Shared order-submission storage configured",
     httpsOrigin(process.env.UPSTASH_REDIS_REST_URL) &&
       !!process.env.UPSTASH_REDIS_REST_TOKEN,
   );
-  if (process.env.VIERO_CARD_REQUIRED !== "false")
-    check(
-      "Card provider method ID configured",
-      /^[a-f0-9]{32}$/i.test(process.env.SHOPWARE_CREDIT_CARD_METHOD_ID ?? ""),
-    );
   const acceptance = JSON.parse(
     await readFile("config/launch-acceptance.json", "utf8"),
   );
@@ -87,6 +79,7 @@ async function main() {
           headers: {
             "sw-access-key": process.env.SHOPWARE_STORE_API_ACCESS_KEY,
           },
+          redirect: "error",
           signal: AbortSignal.timeout(10000),
         },
       );
@@ -97,7 +90,7 @@ async function main() {
           context?.salesChannel?.active === true &&
           context?.currency?.isoCode === "EUR",
       );
-      if (process.env.VIERO_CARD_REQUIRED !== "false") {
+      {
         const methodsResponse = await fetch(
           process.env.SHOPWARE_STORE_API_URL.replace(/\/$/, "") +
             "/payment-method?onlyAvailable=1",
@@ -108,6 +101,7 @@ async function main() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({ limit: 100 }),
+            redirect: "error",
             signal: AbortSignal.timeout(10000),
           },
         );
@@ -115,21 +109,27 @@ async function main() {
           ? await methodsResponse.json()
           : null;
         check(
-          "Configured card method available in Viero",
-          !!process.env.SHOPWARE_CREDIT_CARD_METHOD_ID &&
-            methods?.elements?.some(
-              (m: { id: string; active?: boolean }) =>
-                m.id === process.env.SHOPWARE_CREDIT_CARD_METHOD_ID &&
-                m.active === true,
-            ) === true,
+          "Configured guest payment available in Viero",
+          methods?.elements?.some(
+            (m: { id: string; active?: boolean; technicalName?: string }) => {
+              const kind = paymentKind(m, {
+                ...process.env,
+                VIERO_RELEASE_MODE: "live",
+              });
+              return m.active === true && !!kind && kind !== "invoice";
+            },
+          ) === true,
         );
       }
     } catch {
       check("Live API reachable", false);
     }
   }
+  check(
+    "Production origins, credentials and signed-off acceptance",
+    productionReady(process.env),
+  );
   if (activation) {
-    check("January 2027 launch embargo ended", Date.now() >= earliestLaunch);
     check("Explicit release approval enabled", releasePolicy().live);
   }
   console.log(

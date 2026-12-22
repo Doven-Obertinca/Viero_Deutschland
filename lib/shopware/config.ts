@@ -1,4 +1,13 @@
 import "server-only";
+export function storefrontOrigin() {
+  const url = new URL(
+    process.env.SHOPWARE_STORE_API_URL ||
+      "https://viero-deutschland.de/store-api",
+  );
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw new Error("CONFIGURATION");
+  return url.origin;
+}
 export function shopwareConfig() {
   const url = process.env.SHOPWARE_STORE_API_URL;
   const key = process.env.SHOPWARE_STORE_API_ACCESS_KEY;

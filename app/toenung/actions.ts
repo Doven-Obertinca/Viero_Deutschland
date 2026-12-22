@@ -1,9 +1,9 @@
 "use server";
+import { storefrontOrigin } from "@/lib/shopware/config";
 import {
   tintEnquirySchema,
   formatTintEnquiry,
   nativeTintFormId,
-  nativeTintPage,
   type TintEnquiryState,
 } from "@/lib/tinting/enquiry";
 import { deliverEnquiry } from "@/lib/shopware/showroom-enquiry";
@@ -27,7 +27,9 @@ export async function submitTintEnquiry(
     };
   const v = parsed.data;
   try {
+    const nativeTintPage = storefrontOrigin() + "/Toenung/";
     const page = await fetch(nativeTintPage, {
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });

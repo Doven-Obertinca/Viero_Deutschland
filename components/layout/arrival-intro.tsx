@@ -1,8 +1,41 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { firstHomeArrival } from "./arrival-session";
 import Image from "next/image";
 import hero from "../home/signature-hero.module.css";
 import styles from "./arrival-intro.module.css";
 
 export function ArrivalIntro() {
+  const pathname = usePathname();
+  return <ArrivalVisit key={pathname} pathname={pathname} />;
+}
+
+function ArrivalVisit({ pathname }: { pathname: string }) {
+  const eligible = useRef<boolean | null>(null);
+  const [visible, show] = useState(false);
+  useEffect(() => {
+    try {
+      eligible.current ??= firstHomeArrival(
+        pathname,
+        matchMedia("(prefers-reduced-motion: reduce)").matches,
+        sessionStorage,
+      );
+    } catch {
+      return;
+    }
+    if (!eligible.current) return;
+    const frame = requestAnimationFrame(() => show(true));
+    const end = setTimeout(() => show(false), 5200);
+    const hide = () => show(false);
+    window.addEventListener("pagehide", hide);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(end);
+      window.removeEventListener("pagehide", hide);
+    };
+  }, [pathname]);
+  if (pathname !== "/" || !visible) return null;
   return (
     <div className={styles.overlay} aria-hidden="true">
       <video

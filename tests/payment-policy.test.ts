@@ -118,3 +118,46 @@ test("assigned custom direct transfer is payable without a provider ID override"
   );
   assert.equal(await paymentAllowed("order", customer), true);
 });
+
+test("live checkout excludes unconfigured and inactive methods independently", () => {
+  const env = {
+    VIERO_RELEASE_MODE: "live",
+    VIERO_TRANSFER_RECIPIENT: "mock",
+    VIERO_TRANSFER_IBAN: "mock",
+  };
+  assert.equal(
+    paymentKind({ technicalName: "payment_prepayment" }, env),
+    "prepayment",
+  );
+  assert.equal(
+    paymentKind({ technicalName: "payment_invoicepayment" }, env),
+    null,
+  );
+  assert.equal(paymentKind({ technicalName: "direktueberweisung" }, env), null);
+  assert.equal(
+    paymentKind({ technicalName: "payment_prepayment", active: false }, env),
+    null,
+  );
+});
+
+test("production preview filters unconfigured methods just like launch", () => {
+  const env = {
+    SHOPWARE_ENVIRONMENT: "production",
+    VIERO_RELEASE_MODE: "preview",
+    VIERO_INVOICE_VERIFIED: "false",
+  };
+  const method = { technicalName: "payment_prepayment" };
+  assert.equal(paymentKind(method, env), null);
+  const configured = {
+    ...env,
+    VIERO_TRANSFER_RECIPIENT: "fixture",
+    VIERO_TRANSFER_IBAN: "fixture",
+  };
+  assert.equal(paymentKind(method, configured), "prepayment");
+  for (const technicalName of [
+    "payment_invoicepayment",
+    "direktueberweisung",
+    "payment_debitpayment",
+  ])
+    assert.equal(paymentKind({ technicalName }, configured), null);
+});

@@ -170,7 +170,7 @@ test("enquiry uses native CMS delivery and requires explicit backend success; no
     previous = process.env.SHOPWARE_STORE_API_URL,
     previousKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "unit-test-key";
-  process.env.SHOPWARE_STORE_API_URL = "https://viero-deutschland.de/store-api";
+
   const calls: { url: string; body?: FormData }[] = [];
   globalThis.fetch = async (input, init) => {
     const url = String(input);

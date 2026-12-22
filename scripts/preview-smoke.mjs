@@ -13,6 +13,8 @@ const port = probe.address().port;
 await new Promise((resolve) => probe.close(resolve));
 const env = {
   ...process.env,
+  PORT: String(port),
+  HOSTNAME: "127.0.0.1",
   NODE_ENV: "production",
   SITE_URL: `https://preview.viero.invalid`,
   VIERO_RELEASE_MODE: "preview",
@@ -21,18 +23,10 @@ const env = {
   SHOPWARE_STORE_API_ACCESS_KEY: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
-const server = spawn(
-  process.execPath,
-  [
-    "node_modules/next/dist/bin/next",
-    "start",
-    "--hostname",
-    "127.0.0.1",
-    "--port",
-    String(port),
-  ],
-  { env, stdio: ["ignore", "pipe", "pipe"] },
-);
+const server = spawn(process.execPath, [".next/standalone/server.js"], {
+  env,
+  stdio: ["ignore", "pipe", "pipe"],
+});
 let output = "";
 server.stdout.on("data", (chunk) => {
   output = (output + chunk).slice(-16000);
@@ -59,6 +53,11 @@ try {
   assert.ok(ready, "Preview starts within ten seconds");
   const robots = await fetch(base + "/robots.txt");
   assert.equal(robots.status, 200);
+  assert.match(robots.headers.get("x-robots-tag") ?? "", /noindex/);
+  const cart = await fetch(base + "/warenkorb");
+  assert.equal(cart.status, 200);
+  assert.match(cart.headers.get("cache-control") ?? "", /no-store/);
+  assert.doesNotMatch(await cart.text(), /arrival-loader\.mp4/);
   assert.match(await robots.text(), /Disallow: \//);
   const sitemap = await fetch(base + "/sitemap.xml");
   assert.equal(sitemap.status, 200);
