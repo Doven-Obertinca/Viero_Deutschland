@@ -55,6 +55,7 @@ for (const [index, profile] of [
   "guest",
   "B2C",
   "pending B2B",
+  "legacy B2B",
   "approved B2B",
 ].entries()) {
   test(
@@ -63,6 +64,7 @@ for (const [index, profile] of [
     async (t) => {
       const guest = profile === "guest";
       const approved = profile === "approved B2B";
+      const legacy = profile === "legacy B2B";
       mockLiveRelease(t);
 
       const oldToken = "x".repeat(32),
@@ -82,7 +84,12 @@ for (const [index, profile] of [
         active: true,
         accountType: profile.includes("B2B") ? "business" : "private",
         groupId: approved ? businessGroupId : groupId,
-        requestedGroupId: profile === "pending B2B" ? businessGroupId : undefined,
+        requestedGroupId:
+          profile === "pending B2B"
+            ? businessGroupId
+            : legacy
+              ? null
+              : undefined,
         email: "test@example.invalid",
         firstName: "Test",
         lastName: "Gast",

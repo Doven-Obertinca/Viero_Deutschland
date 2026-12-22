@@ -35,6 +35,13 @@ export function isPendingBusiness(customer: Customer | null) {
     classifyCustomer(customer) === "pending-business"
   );
 }
+export function isLegacyStandardPriceBusiness(customer: Customer | null) {
+  return (
+    !!customer?.id &&
+    customer.active === true &&
+    classifyCustomer(customer) === "legacy-standard-price-business"
+  );
+}
 export function canPurchase(customer: Customer | null) {
   if (!customer?.id || customer.active === false || !customer.groupId)
     return false;
@@ -42,6 +49,7 @@ export function canPurchase(customer: Customer | null) {
   return (
     classification === "approved-business" ||
     classification === "pending-business" ||
+    classification === "legacy-standard-price-business" ||
     (classification === "private" && typeof customer.guest === "boolean")
   );
 }

@@ -12,6 +12,7 @@ export type CustomerClassificationInput = {
 export type CustomerClassification =
   | "approved-business"
   | "pending-business"
+  | "legacy-standard-price-business"
   | "private"
   | "ineligible";
 
@@ -33,6 +34,16 @@ export function classifyCustomer(
     )
       return "pending-business";
   }
+
+  if (
+    customer.active === true &&
+    customer.accountType === "business" &&
+    customer.guest === false &&
+    customer.groupId === standard &&
+    (customer.requestedGroupId === null ||
+      customer.requestedGroupId === undefined)
+  )
+    return "legacy-standard-price-business";
 
   if (
     customer.accountType === "private" &&

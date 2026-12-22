@@ -334,8 +334,35 @@ test("private registration uses only the verified gross default and ignores inje
       accountType: "business",
     }),
   );
+  assert.ok(
+    canPurchase({
+      ...consumer,
+      accountType: "business",
+      active: true,
+      guest: false,
+      requestedGroupId: null,
+    }),
+  );
   for (const changes of [
     { guest: true, accountType: "business", requestedGroupId: businessGroupId },
+    {
+      accountType: "business",
+      active: false,
+      guest: false,
+      requestedGroupId: null,
+    },
+    {
+      accountType: "business",
+      active: undefined,
+      guest: false,
+      requestedGroupId: null,
+    },
+    {
+      accountType: "business",
+      active: true,
+      guest: false,
+      requestedGroupId: "unexpected",
+    },
     { active: false },
     { groupId: "unknown" },
     { groupId: businessGroupId },

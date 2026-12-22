@@ -111,7 +111,11 @@ export async function storeRequest<T>(
           group.id !== standardGroupId() ||
           data.customer.groupId !== group.id ||
           !(
-            ["private", "pending-business"].includes(classifyCustomer(data.customer))
+            [
+              "private",
+              "pending-business",
+              "legacy-standard-price-business",
+            ].includes(classifyCustomer(data.customer))
           ) ||
           group.displayGross !== true ||
           (data.taxState ?? data.context?.taxState) !== "gross"
