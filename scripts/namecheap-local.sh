@@ -36,5 +36,13 @@ remote 'bash -s -- production' < scripts/namecheap-inspect.sh
 [[ $# == 1 ]]
 stage=$(remote 'cd viero-production && mktemp -d tmp/upload.XXXXXXXX')
 [[ $stage =~ ^tmp/upload\.[a-zA-Z0-9]{8}$ ]]
-scp "${opts[@]}" -P 21098 "$work/$id.tar.gz" scripts/namecheap-inspect.sh "$host:viero-production/$stage/"
+# Never select a partial upload. Retries reuse the validated local download.
+for attempt in 1 2 3; do
+  if scp "${opts[@]}" -P 21098 "$work/$id.tar.gz" scripts/namecheap-inspect.sh "$host:viero-production/$stage/"; then
+    break
+  fi
+  [[ $attempt != 3 ]] || exit 1
+  sleep "$attempt"
+done
+[[ $(gh api "repos/$repo/commits/main" --jq .sha) == "${sha#* }" ]]
 remote "bash -s -- $id $stage $digest ${sha#* }" < scripts/namecheap-transaction.sh

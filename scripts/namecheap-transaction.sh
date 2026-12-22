@@ -39,12 +39,12 @@ else
   gzip -t "$archive"
   mkdir "$stage/unpacked"
   tar --no-same-owner --no-same-permissions -xzf "$archive" -C "$stage/unpacked"
-if [[ -d $target ]]; then
-  [[ $target != "$old" && $target != "$prior" ]]
-  diff -qr --no-dereference "$stage/unpacked" "$target" >/dev/null
-else
-  mv -T "$stage/unpacked" "$target"
-fi
+  if [[ -d $target ]]; then
+    [[ $target != "$old" && $target != "$prior" ]]
+    diff -qr --no-dereference "$stage/unpacked" "$target" >/dev/null
+  else
+    mv -T "$stage/unpacked" "$target"
+  fi
 fi
 for file in server.js .next/BUILD_ID .next/static public node_modules/next; do
   test -e "$target/$file"

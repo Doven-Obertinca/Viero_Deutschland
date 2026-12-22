@@ -84,7 +84,8 @@ export async function loginCustomer(username: string, password: string) {
   const customer = await storeRequest("/account/customer", customerSchema, {
     contextToken: response.contextToken,
   });
-  if (customer.guest) throw new ShopwareError("CREDENTIALS");
+  if (customer.guest || customer.active === false)
+    throw new ShopwareError("CREDENTIALS");
   return { token: response.contextToken, customer };
 }
 export async function logoutCustomer(token: string) {

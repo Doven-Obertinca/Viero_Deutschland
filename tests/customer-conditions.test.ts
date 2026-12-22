@@ -110,6 +110,7 @@ test("legacy standard-price businesses retain gross checkout without B2B or invo
     if (url.endsWith("/context"))
       return Response.json({
         salesChannel: { id: vieroChannelId },
+        currency: { isoCode: "EUR" },
         customer: legacyBusiness,
         currentCustomerGroup: {
           id: standard.groupId,
@@ -127,16 +128,23 @@ test("legacy standard-price businesses retain gross checkout without B2B or invo
 test("legacy business remains eligible when Shopware omits optional active, but explicit deactivation is rejected", async (t) => {
   mockLiveRelease(t);
   assert.equal(canPurchase(legacyBusinessWithoutActive), true);
-  assert.equal(isLegacyStandardPriceBusiness(legacyBusinessWithoutActive), true);
+  assert.equal(
+    isLegacyStandardPriceBusiness(legacyBusinessWithoutActive),
+    true,
+  );
   assert.equal(hasBusinessPrivileges(legacyBusinessWithoutActive), false);
   assert.equal(await invoiceEligible(legacyBusinessWithoutActive), false);
-  assert.equal(canPurchase({ ...legacyBusinessWithoutActive, active: false }), false);
+  assert.equal(
+    canPurchase({ ...legacyBusinessWithoutActive, active: false }),
+    false,
+  );
 
   let writes = 0;
   t.mock.method(globalThis, "fetch", async (url: string) => {
     if (url.endsWith("/context"))
       return Response.json({
         salesChannel: { id: vieroChannelId },
+        currency: { isoCode: "EUR" },
         customer: legacyBusinessWithoutActive,
         currentCustomerGroup: {
           id: standard.groupId,
@@ -159,6 +167,7 @@ test("pending businesses cannot use invoice history, net pricing or inconsistent
     if (url.endsWith("/context"))
       return Response.json({
         salesChannel: { id: vieroChannelId },
+        currency: { isoCode: "EUR" },
         customer: pending,
         currentCustomerGroup: { id: standard.groupId, displayGross: gross },
         context: { taxState: gross ? "gross" : "net" },
@@ -199,6 +208,7 @@ test("standard-group mutation guard accepts only recognized standard-price profi
     if (url.endsWith("/context"))
       return Response.json({
         salesChannel: { id: vieroChannelId },
+        currency: { isoCode: "EUR" },
         customer,
         currentCustomerGroup: { id: groupId, displayGross },
         context: { taxState },
@@ -223,6 +233,8 @@ test("standard-group mutation guard accepts only recognized standard-price profi
   assert.equal(writes, 5);
 
   for (const invalid of [
+    { ...approved, groupId: "unknown" },
+    { ...approved, requestedGroupId: "" },
     { ...legacyBusiness, guest: true },
     { ...legacyBusiness, active: false },
     { ...legacyBusiness, id: "" },
@@ -262,4 +274,66 @@ test("standard-group mutation guard accepts only recognized standard-price profi
     /CONFIGURATION/,
   );
   assert.equal(writes, 5);
+});
+
+test("approved orders and payments require matching group, display, currency and tax", async (t) => {
+  mockLiveRelease(t);
+  const valid = {
+    salesChannel: { id: vieroChannelId },
+    customer: approved,
+    currentCustomerGroup: { id: businessGroupId, displayGross: false },
+    currency: { isoCode: "EUR" },
+    taxState: "net",
+  };
+  let context: unknown = valid;
+  let writes = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("/context")) return Response.json(context);
+    writes++;
+    return Response.json({});
+  });
+  for (const path of ["/checkout/order", "/handle-payment"]) {
+    context = valid;
+    await storeRequest(path, z.unknown());
+    for (const patch of [
+      { customer: null },
+      { customer: pending },
+      { customer: standard },
+      { customer: { ...approved, active: false } },
+      { customer: { ...approved, groupId: "unknown" } },
+      { currentCustomerGroup: { id: standard.groupId, displayGross: false } },
+      { taxState: "gross" },
+      { context: { taxState: "gross" } },
+      { currency: { isoCode: "USD" } },
+    ]) {
+      context = { ...valid, ...patch };
+      await assert.rejects(storeRequest(path, z.unknown()), /CONFIGURATION/);
+    }
+  }
+  assert.equal(writes, 2);
+});
+
+test("Shopware quote acceptance checks 15% and the inclusive German shipping boundary", async () => {
+  const { verifyQuote } = await import("../scripts/verify-business-quote");
+  const regular = {
+    standardCents: 10000,
+    productCents: 10000,
+    thresholdBasisCents: 100000,
+    standardShippingCents: 1400,
+    shippingCents: 1400,
+    country: "DE",
+  };
+  const discounted = { ...regular, productCents: 8500, shippingCents: 0 };
+  for (const customer of [standard, pending, legacyBusiness]) {
+    assert.ok(verifyQuote(customer, regular));
+    assert.ok(!verifyQuote(customer, discounted));
+  }
+  assert.ok(verifyQuote(approved, discounted));
+  assert.ok(!verifyQuote(approved, regular));
+  for (const patch of [{ thresholdBasisCents: 99999 }, { country: "AT" }]) {
+    assert.ok(!verifyQuote(approved, { ...discounted, ...patch }));
+    assert.ok(
+      verifyQuote(approved, { ...discounted, ...patch, shippingCents: 1400 }),
+    );
+  }
 });

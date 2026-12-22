@@ -201,6 +201,29 @@ async function main() {
       if(result) redisPing = result?.result === "PONG";
     } catch {}
   }
+  if (redisPing === true) {
+    // Managed providers may hide CONFIG. Never infer persistence from PING.
+    async function readSetting(key) {
+      try {
+        const response = await fetch(redisUrl, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.UPSTASH_REDIS_REST_TOKEN,
+            "Content-Type": "application/json" },
+          body: JSON.stringify(["CONFIG", "GET", key]),
+          redirect: "error", signal: AbortSignal.timeout(4000),
+        });
+        const result = response.ok && (await response.json()).result;
+        if (Array.isArray(result) && result[0] === key && typeof result[1] === "string")
+          return result[1];
+      } catch {}
+    }
+    const [policy, aof, snapshots] = await Promise.all(
+      ["maxmemory-policy", "appendonly", "save"].map(readSetting)
+    );
+    console.log("redisNoEviction=" + (policy ? policy === "noeviction" : "unavailable"));
+    console.log("redisAofEnabled=" + (aof ? aof === "yes" : "unavailable"));
+    console.log("redisSnapshotSchedule=" + (snapshots == null ? "unavailable" : !!snapshots));
+  }
   console.log(`redisHttpStatus=${redisStatus ?? "unavailable"}`);
   console.log(`redisPing=${redisPing}`);
 

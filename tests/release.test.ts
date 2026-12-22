@@ -1,3 +1,4 @@
+import { businessGroupId } from "../lib/shopware/guest";
 import { mockLiveRelease, liveFixture } from "./release-fixture";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -62,7 +63,18 @@ test("staging write verifies the real channel before dispatch and rejects the pr
   let channel = vieroChannelId;
   globalThis.fetch = async (input) => {
     if (String(input).endsWith("/context"))
-      return Response.json({ salesChannel: { id: channel } });
+      return Response.json({
+        salesChannel: { id: channel },
+        currency: { isoCode: "EUR" },
+        customer: {
+          id: "buyer",
+          guest: false,
+          accountType: "business",
+          groupId: businessGroupId,
+        },
+        currentCustomerGroup: { id: businessGroupId, displayGross: false },
+        taxState: "net",
+      });
     writes++;
     return Response.json({ id: "order-id" });
   };

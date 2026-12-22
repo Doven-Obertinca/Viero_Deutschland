@@ -21,6 +21,9 @@ const { startGuest, saveCheckout } = load(
 const { order, pay } = load(
   "../app/warenkorb/actions",
 ) as typeof import("../app/warenkorb/actions");
+const { signIn } = load(
+  "../app/konto/actions",
+) as typeof import("../app/konto/actions");
 delete load.cache[navigation];
 import {
   confirmedOrder,
@@ -57,6 +60,7 @@ for (const [index, profile] of [
   "pending B2B",
   "legacy B2B",
   "approved B2B",
+  "legacy B2B omitted",
 ].entries()) {
   test(
     profile +
@@ -70,7 +74,7 @@ for (const [index, profile] of [
       const oldToken = "x".repeat(32),
         token = String(index + 1).repeat(32),
         id = (index + 10).toString(16).repeat(32);
-      const values = new Map([[SESSION_COOKIE, guest ? oldToken : token]]);
+      const values = new Map([[SESSION_COOKIE, oldToken]]);
       t.mock.method(load("next/headers"), "cookies", async () => ({
         get: (k: string) => ({ value: values.get(k) }),
         delete: (k: string) => values.delete(k),
@@ -142,6 +146,9 @@ for (const [index, profile] of [
           switch (route) {
             case "/":
               return response({ result: body[0] === "SET" ? "OK" : 1 });
+            case "/account/login":
+              assert.equal(session, oldToken);
+              return response({}, { headers: { "sw-context-token": token } });
             case "/context":
               if (init.method === "PATCH")
                 return response({ contextToken: token });
@@ -162,6 +169,7 @@ for (const [index, profile] of [
                 shippingMethod,
               });
             case "/checkout/cart":
+              assert.ok(session === oldToken || authenticated);
               return response({
                 token: session,
                 lineItems: orders ? [] : [item],
@@ -282,6 +290,25 @@ for (const [index, profile] of [
         assert.equal(values.get(SESSION_COOKIE), token);
         assert.equal(await getCustomer(), null);
       }
+      if (!guest) {
+        const { getCart } = await import("../lib/shopware/cart");
+        const before = await getCart();
+        assert.equal(await getCheckoutCustomer(), null);
+        await redirects(
+          signIn(
+            {},
+            form({
+              email: customer.email,
+              password: "fixture",
+              weiter: "kasse",
+            }),
+          ),
+          "/kasse",
+        );
+        assert.equal(values.get(SESSION_COOKIE), token);
+        assert.equal(before?.lineItems[0].id, "item");
+        assert.deepEqual((await getCart())?.lineItems, before?.lineItems);
+      }
       assert.ok(canCheckout(await getCheckoutCustomer()));
       assert.equal(hasBusinessPrivileges(customer), approved);
       if (profile === "pending B2B")
@@ -375,3 +402,21 @@ for (const [index, profile] of [
     },
   );
 }
+
+test("invalid or expired tokens cannot resume checkout", async (t) => {
+  mockLiveRelease(t);
+  let token = "bad";
+  t.mock.method(load("next/headers"), "cookies", async () => ({
+    get: () => ({ value: token }),
+  }));
+  const network = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 401 }),
+  );
+  assert.equal(await getCheckoutCustomer(), null);
+  assert.equal(network.mock.callCount(), 0);
+  token = "expired".repeat(5);
+  assert.equal(await getCheckoutCustomer(), null);
+  assert.equal(network.mock.callCount(), 1);
+});

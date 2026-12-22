@@ -67,3 +67,40 @@ for id in 2-1 3-1; do
 done
 bash scripts/namecheap-transaction.sh 1-1 "$stage" rollback retained
 [[ $(readlink "$root/current") == releases/1-1 && $(readlink "$root/previous") == releases/3-1 ]]
+
+# Exercise the local entry point and real transaction with no network or credentials.
+fixture=$HOME/fixture
+mkdir "$fixture"
+cp "$root/$stage/3-1.tar.gz" "$fixture/4-1.tar.gz"
+(cd "$fixture" && sha256sum 4-1.tar.gz > 4-1.sha256)
+export fixture
+gh() {
+  case "$1 $2" in
+    "api "*runs/4) echo "4-1 0000000000000000000000000000000000000000" ;;
+    "api "*commits/main) echo 0000000000000000000000000000000000000000 ;;
+    "run view") echo 'SITE_URL: https://viero-deutschland.de' ;;
+    "run download") cp "$fixture"/4-1.* "${!#}/" ;;
+    *) return 1 ;;
+  esac
+}
+ssh() {
+  case "${!#}" in
+    "bash -s -- production") cat >/dev/null ;;
+    "cd viero-production && mktemp -d tmp/upload.XXXXXXXX") (cd "$HOME/viero-production" && mktemp -d tmp/upload.XXXXXXXX) ;;
+    "bash -s -- 4-1 "*) bash -c "${!#}" ;;
+    *) return 1 ;;
+  esac
+}
+scp() {
+  local dest="${!#}"
+  dest="$HOME/${dest#*:}"
+  if [[ ! -e $fixture/interrupted ]]; then
+    touch "$fixture/interrupted" "$dest/4-1.tar.gz"
+    return 1
+  fi
+  cp "${@: -3:1}" "$dest/"
+  echo 'exit 0' > "$dest/namecheap-inspect.sh"
+}
+export -f gh ssh scp
+bash scripts/namecheap-local.sh 4-1
+[[ $(readlink "$root/current") == releases/4-1 && -e $fixture/interrupted ]]
