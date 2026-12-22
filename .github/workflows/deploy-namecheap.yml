@@ -9,7 +9,7 @@ on:
         required: true
       operation:
         type: choice
-        options: [deploy, rollback]
+        options: [inspect, deploy, rollback]
         default: deploy
         required: true
 permissions:
@@ -71,6 +71,12 @@ jobs:
           remote="$SSH_USER@$SSH_HOST"
           root=viero-next-release
           if [[ "$TARGET" == production ]]; then root=viero-production; fi
+          if [[ "$OPERATION" == inspect ]]; then
+            [[ "$TARGET" == production ]]
+            ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$remote" \
+              "bash -s -- production" < scripts/namecheap-inspect.sh
+            exit 0
+          fi
           if [[ "$OPERATION" == deploy ]]; then
             scp -o StrictHostKeyChecking=yes -P "$SSH_PORT" "$RELEASE.tar.gz" "$RELEASE.sha256" "$remote:$root/"
           fi

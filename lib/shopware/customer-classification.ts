@@ -36,7 +36,6 @@ export function classifyCustomer(
   }
 
   if (
-    customer.active === true &&
     customer.accountType === "business" &&
     customer.guest === false &&
     customer.groupId === standard &&

@@ -39,6 +39,10 @@ const legacyBusiness = {
   accountType: "business",
   requestedGroupId: null,
 };
+const legacyBusinessWithoutActive = {
+  ...legacyBusiness,
+  active: undefined,
+};
 for (const [name, customer] of Object.entries({
   guest: { ...standard, guest: true },
   private: standard,
@@ -120,6 +124,32 @@ test("legacy standard-price businesses retain gross checkout without B2B or invo
     await storeRequest(path, z.unknown());
   assert.equal(writes, 2);
 });
+test("legacy business remains eligible when Shopware omits optional active, but explicit deactivation is rejected", async (t) => {
+  mockLiveRelease(t);
+  assert.equal(canPurchase(legacyBusinessWithoutActive), true);
+  assert.equal(isLegacyStandardPriceBusiness(legacyBusinessWithoutActive), true);
+  assert.equal(hasBusinessPrivileges(legacyBusinessWithoutActive), false);
+  assert.equal(await invoiceEligible(legacyBusinessWithoutActive), false);
+  assert.equal(canPurchase({ ...legacyBusinessWithoutActive, active: false }), false);
+
+  let writes = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("/context"))
+      return Response.json({
+        salesChannel: { id: vieroChannelId },
+        customer: legacyBusinessWithoutActive,
+        currentCustomerGroup: {
+          id: standard.groupId,
+          displayGross: true,
+        },
+        context: { taxState: "gross" },
+      });
+    writes++;
+    return Response.json({ ok: true });
+  });
+  await storeRequest("/checkout/order", z.unknown());
+  assert.equal(writes, 1);
+});
 test("pending businesses cannot use invoice history, net pricing or inconsistent approval", async (t) => {
   mockLiveRelease(t);
   assert.equal(canPurchase({ ...pending, groupId: businessGroupId }), false);
@@ -182,6 +212,7 @@ test("standard-group mutation guard accepts only recognized standard-price profi
     standard,
     pending,
     legacyBusiness,
+    legacyBusinessWithoutActive,
   ]) {
     customer = profile;
     groupId = standard.groupId;
@@ -189,7 +220,7 @@ test("standard-group mutation guard accepts only recognized standard-price profi
     taxState = "gross";
     await storeRequest("/checkout/order", z.unknown());
   }
-  assert.equal(writes, 4);
+  assert.equal(writes, 5);
 
   for (const invalid of [
     { ...legacyBusiness, guest: true },
@@ -230,5 +261,5 @@ test("standard-group mutation guard accepts only recognized standard-price profi
     storeRequest("/checkout/order", z.unknown()),
     /CONFIGURATION/,
   );
-  assert.equal(writes, 4);
+  assert.equal(writes, 5);
 });

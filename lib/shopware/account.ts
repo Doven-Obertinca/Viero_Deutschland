@@ -38,7 +38,7 @@ export function isPendingBusiness(customer: Customer | null) {
 export function isLegacyStandardPriceBusiness(customer: Customer | null) {
   return (
     !!customer?.id &&
-    customer.active === true &&
+    customer.active !== false &&
     classifyCustomer(customer) === "legacy-standard-price-business"
   );
 }
