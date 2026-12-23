@@ -62,6 +62,15 @@ try {
   const sitemap = await fetch(base + "/sitemap.xml");
   assert.equal(sitemap.status, 200);
   assert.ok(!(await sitemap.text()).includes("<loc>"));
+  const webhook = await fetch(base + "/api/stripe/webhook", {
+    method: "POST",
+    body: "{}",
+  });
+  assert.equal(
+    webhook.status,
+    404,
+    "Restricted preview must not process Stripe events",
+  );
   const diagnostics = await fetch(base + "/dev/shopware");
   assert.equal(diagnostics.status, 404);
   console.log(

@@ -61,19 +61,41 @@ for (const [index, profile] of [
   "legacy B2B",
   "approved B2B",
   "legacy B2B omitted",
+  "B2C transfer",
+  "B2C invoice",
 ].entries()) {
   test(
     profile +
       " through address, delivery, review, payment and owned confirmation",
     async (t) => {
+      const transfer = profile === "B2C transfer",
+        invoice = profile === "B2C invoice";
+      const paymentId = transfer ? "e".repeat(32) : "pay";
       const guest = profile === "guest";
       const approved = profile === "approved B2B";
       const legacy = profile === "legacy B2B";
       mockLiveRelease(t);
+      const oldEnv = { ...process.env };
+      t.after(() => {
+        for (const key of [
+          "VIERO_DIRECT_TRANSFER_VERIFIED",
+          "SHOPWARE_DIRECT_TRANSFER_METHOD_ID",
+          "VIERO_INVOICE_VERIFIED",
+        ]) {
+          if (oldEnv[key] === undefined) delete process.env[key];
+          else process.env[key] = oldEnv[key];
+        }
+      });
+      if (transfer)
+        Object.assign(process.env, {
+          VIERO_DIRECT_TRANSFER_VERIFIED: "true",
+          SHOPWARE_DIRECT_TRANSFER_METHOD_ID: paymentId,
+        });
+      if (invoice) process.env.VIERO_INVOICE_VERIFIED = "true";
 
       const oldToken = "x".repeat(32),
         token = String(index + 1).repeat(32),
-        id = (index + 10).toString(16).repeat(32);
+        id = (index + 10).toString(16).padStart(32, "0");
       const values = new Map([[SESSION_COOKIE, oldToken]]);
       t.mock.method(load("next/headers"), "cookies", async () => ({
         get: (k: string) => ({ value: values.get(k) }),
@@ -108,9 +130,17 @@ for (const [index, profile] of [
         city: "Berlin",
       };
       const paymentMethod = {
-          name: "Vorkasse",
-          id: "pay",
-          technicalName: "payment_prepayment",
+          name: transfer
+            ? "Direktüberweisung"
+            : invoice
+              ? "Rechnung"
+              : "Vorkasse",
+          id: paymentId,
+          technicalName: transfer
+            ? "direktueberweisung"
+            : invoice
+              ? "payment_invoicepayment"
+              : "payment_prepayment",
         },
         shippingMethod = { name: "DHL", id: "ship" };
       const price = {
@@ -215,6 +245,29 @@ for (const [index, profile] of [
               orders++;
               return response({ id });
             case "/order":
+              if (invoice && !body.ids)
+                return response({
+                  orders: {
+                    elements: [
+                      ...(orders
+                        ? [
+                            {
+                              id,
+                              createdAt: "2026-03-01",
+                              orderCustomer: { customerId: customer.id },
+                              stateMachineState: { technicalName: "open" },
+                            },
+                          ]
+                        : []),
+                      {
+                        id: "earlier",
+                        createdAt: "2026-02-01",
+                        orderCustomer: { customerId: customer.id },
+                        stateMachineState: { technicalName: "completed" },
+                      },
+                    ],
+                  },
+                });
               return response({
                 orders: {
                   elements: [
@@ -326,7 +379,7 @@ for (const [index, profile] of [
       await redirects(
         saveCheckout(
           "",
-          form({ mode: "methods", delivery: "ship", payment: "pay" }),
+          form({ mode: "methods", delivery: "ship", payment: paymentId }),
         ),
         "/kasse?schritt=pruefen",
       );
@@ -360,7 +413,11 @@ for (const [index, profile] of [
         assert.ok(result);
         assert.equal(
           prepaymentReference(result),
-          state === "open" ? "VIERO fixture" : null,
+          state === "open" && !invoice
+            ? transfer
+              ? "fixture"
+              : "VIERO fixture"
+            : null,
         );
         assert.equal(
           prepaymentReference({

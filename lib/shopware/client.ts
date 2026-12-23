@@ -32,6 +32,7 @@ export async function storeRequest<T>(
   schema: z.ZodType<T>,
   options: {
     body?: unknown;
+    expectedPaymentId?: string;
     readContextToken?: boolean;
     onContextToken?: (token: string) => void;
     contextToken?: string;
@@ -106,6 +107,8 @@ export async function storeRequest<T>(
         const business = profile === "approved-business";
         const expectedGroup = business ? businessGroupId : standardGroupId();
         if (
+          (options.expectedPaymentId !== undefined &&
+            data.paymentMethod?.id !== options.expectedPaymentId) ||
           profile === "ineligible" ||
           typeof customer?.guest !== "boolean" ||
           !expectedGroup ||

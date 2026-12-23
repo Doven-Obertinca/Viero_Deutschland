@@ -5,7 +5,7 @@ import { createReviewedOrder, initiatePayment } from "../lib/shopware/purchase";
 import { vieroChannelId } from "../lib/release";
 import { mockLiveRelease, liveFixture } from "./release-fixture";
 
-test("one reviewed order, owned card payment and authoritative paid state", async (t) => {
+test("one reviewed order, owned prepayment and authoritative paid state", async (t) => {
   mockLiveRelease(t);
   const id = "a".repeat(32),
     key = "b".repeat(64);
@@ -37,6 +37,7 @@ test("one reviewed order, owned card payment and authoritative paid state", asyn
           salesChannel: { id: vieroChannelId },
           currency: { isoCode: "EUR" },
           customer: customer,
+          paymentMethod: { id: "prepay" },
           currentCustomerGroup: { id: businessGroupId, displayGross: false },
           taxState: "net",
         });
@@ -58,7 +59,8 @@ test("one reviewed order, owned card payment and authoritative paid state", asyn
                     id: "tx",
                     amount: { totalPrice: 42 },
                     paymentMethod: {
-                      id: liveFixture.SHOPWARE_CREDIT_CARD_METHOD_ID,
+                      id: "prepay",
+                      technicalName: "payment_prepayment",
                     },
                     stateMachineState: { technicalName: state },
                   },
@@ -75,19 +77,24 @@ test("one reviewed order, owned card payment and authoritative paid state", asyn
         errorUrl: finishUrl + "&fehler=1",
       });
       payments++;
-      return Response.json({ redirectURL: "https://provider.invalid/pay" });
+      return Response.json({ redirectURL: finishUrl });
     },
   );
+  await assert.rejects(
+    createReviewedOrder("d".repeat(64), "swapped"),
+    /CONFIGURATION/,
+  );
+  assert.equal(orders, 0);
   const result = await Promise.all([
-    createReviewedOrder(key),
-    createReviewedOrder(key),
+    createReviewedOrder(key, "prepay"),
+    createReviewedOrder(key, "prepay"),
   ]);
   assert.deepEqual(result, [id, id]);
   assert.equal(orders, 1);
   await assert.rejects(initiatePayment(id, { ...customer, id: "other" }));
   assert.equal(
     await initiatePayment(id, customer),
-    "https://provider.invalid/pay",
+    liveFixture.SITE_URL + "/kasse/bestellung?id=" + id,
   );
   state = "paid";
   await assert.rejects(initiatePayment(id, customer));

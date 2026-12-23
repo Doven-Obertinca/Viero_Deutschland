@@ -117,7 +117,7 @@ test("Live release requires approval, evidence and at least one configured guest
     false,
   );
   const cardOnly = { ...live, VIERO_TRANSFER_IBAN: undefined };
-  assert.equal(releasePolicy(cardOnly).live, true);
+  assert.equal(releasePolicy(cardOnly).live, false);
   assert.equal(
     releasePolicy({ ...live, SHOPWARE_CREDIT_CARD_METHOD_ID: undefined }).live,
     true,

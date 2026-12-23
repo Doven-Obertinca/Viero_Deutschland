@@ -1,4 +1,7 @@
 "use server";
+import { cardChoice } from "@/lib/shopware/submission-store";
+import { validateCard } from "@/lib/shopware/stripe";
+import { paymentKind } from "@/lib/shopware/payment-methods";
 import { releasePolicy } from "@/lib/release";
 import { registerCustomer } from "@/lib/shopware/registration";
 import { cookies } from "next/headers";
@@ -28,7 +31,8 @@ export async function startGuest(_: string, form: FormData) {
   return result;
 }
 export async function saveCheckout(_: string, form: FormData) {
-  if (!canCheckout(await getCheckoutCustomer()))
+  const customer = await getCheckoutCustomer();
+  if (!customer || !canCheckout(customer))
     redirect("/konto/anmelden?weiter=kasse");
   const jar = await cookies();
   jar.delete(reviewCookie);
@@ -102,6 +106,15 @@ export async function saveCheckout(_: string, form: FormData) {
         refreshed,
       );
       if (!key) return "Bitte prüfen Sie Ihren Warenkorb.";
+      const payment = refreshed.methods[0].find(
+        (m) => m.id === refreshed.payment,
+      );
+      if (payment && paymentKind(payment) === "card") {
+        const pm = id("stripeMethod"),
+          save = form.get("saveCard") === "on";
+        const { last4 } = await validateCard(customer, pm, save);
+        await cardChoice(result.contextToken, key, { pm, save, last4 });
+      }
       jar.set(reviewCookie, key, {
         httpOnly: true,
         sameSite: "lax",

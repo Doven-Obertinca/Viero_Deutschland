@@ -1,48 +1,42 @@
-# Viero payment delivery report
+# VIERO payment verification
 
-## Architecture and scope
+## Current channel evidence
 
-Viero runs a Next.js App Router storefront. Server actions call Shopware's Store API using a server-side sales-channel key and the customer's HTTP-only context cookie. The existing B2B account requirement applies to all purchases. Shopware owns orders, transactions, payment handling and order emails. Direct read-only queries to both payment-method listings on 27 November 2026 returned only Vorkasse (`payment_prepayment`). The API description contained no IBAN and the method had no custom fields. This read establishes sales-channel availability only. The installed plugin inventory, mail templates, bank settings, provider contracts and any staging environment require separate access.
+Shopware 6.6.10.4 returned the same four methods from the channel listing and the anonymous availability query. The requested checkout includes only the following options in this order.
 
-| Method | Delivered | Outstanding |
+| Checkout | Technical name and channel evidence | Conditions |
 | --- | --- | --- |
-| Vorkasse | Existing Shopware method. The open-payment confirmation displays the order number and amount in order currency. If configured, it also displays approved recipient, IBAN and optional BIC. | Verify the actual bank details, email and open transaction in staging. |
-| Kauf auf Rechnung | Storefront filters by Shopware's native invoice technical name, authenticated customer and qualifying order history. The same policy runs again during selection and order submission. | The channel does not advertise invoice. Install equivalent backend enforcement and verify direct Store API and post-order method changes before activation. |
-| Direktüberweisung | Storefront supports a configured Shopware method ID; channel activation remains outstanding. | Identify an approved merchant integration offering instant bank payment for Viero's market, currency and headless checkout. |
-| Kreditkarte | Storefront supports a configured Shopware method ID and hosted redirect; channel activation remains outstanding. | Verify the official provider's hosted/tokenized Visa and Mastercard flow, SCA and 3DS in its sandbox. |
-| Apple Pay and Google Pay | Unavailable in this channel. | Verify merchant/device eligibility, domain registration, official provider SDK support and real-device sandbox authorization. |
+| Karte | Dedicated `viero_stripe_card` missing | Isolated test deployment only. Never reuse Lastschrift or an existing provider handler. |
+| Direkte Banküberweisung | `direktueberweisung` • `019c51beefce705f86f79de901ca72ac` | Manual. Exact ID, verified bank instructions and VIERO_DIRECT_TRANSFER_VERIFIED required. Reference is the order number alone. |
+| Rechnung | `payment_invoicepayment` • `f5ca16792f564fb4aec86173a704dcdc` | Always valid (Default) in Admin. Keep VIERO_INVOICE_VERIFIED false until backend enforcement passes. |
+| Vorkasse | `payment_prepayment` • `4766ba009a9c4eafad92765da7d17c22` | Default. Configured recipient and IBAN. Reference is VIERO followed by a space and the order number. |
 
-The storefront supports Vorkasse, Rechnung, Direktüberweisung and Kreditkarte. Configure `SHOPWARE_DIRECT_TRANSFER_METHOD_ID` and `SHOPWARE_CREDIT_CARD_METHOD_ID` with the corresponding Shopware payment-method IDs. Only methods returned as available by the sales channel are shown. Provider integrations must support Shopware’s headless `/handle-payment` redirect flow. No card fields or provider credentials are collected by the storefront. Wallets are outside this scope.
+The fourth assigned method, Lastschrift, is excluded. No wallet component is mounted. Novacolor uses separate card fields, optional saving and two manual transfer choices. Shopware's direct method and the VIERO runtime have matching recipient and IBAN. Both transfers await receipt before shipping. The direct method also permits post-order changes in Admin. Validate those separately. No merchant bank values belong in this repository.
 
-## Eligibility and payment integrity
+## Shopware prerequisites
 
-For invoice, the registered customer must have an earlier order in `open`, `in_progress` or `completed`. Payment settlement is not an additional requirement: Rechnung is available from the second non-cancelled order. Unknown or unavailable history fails closed. History is paginated. When retrying payment, the current order is excluded. Enforce the same rule in Shopware to cover direct Store API requests and post-order payment changes.
+Use an isolated backend, synthetic customers, independent Redis, captured mail and disabled fulfillment. Keep production and preview on their existing credentials. Provision a separate card payment record on the isolated channel with the technical name above, a passive handler that leaves the transaction open and no provider-side capture. Disable post-order payment switching for this record. Confirm the authenticated Store API projects the channel ID, currency, customer, transaction ID, technical name, amount and state. No other plugin may charge the order.
 
-Before requesting payment, Viero retrieves the order in the authenticated customer's context, checks ownership, compares the transaction amount with the order total, and checks order, transaction and method eligibility. A browser return reads the order from Shopware. The storefront does not mark it paid or trigger fulfillment. Review invalidation includes cart prices, currency, addresses, shipping and payment method. Buttons disable while submitting. Cross-request idempotency, concurrent order placement, provider callback authentication and replay handling must be verified at the installed Shopware/provider backend. There is no local webhook receiver or raw card collection.
+For invoice eligibility use the same policy for availability, direct Store API order placement and later payment changes. Require an authenticated active private or approved business account and at least one earlier owned order in open, in_progress or completed state. Exclude guests, pending and unapproved business accounts, the order being retried, later purchases and cancelled orders. A prior payment need not be settled under the existing policy. Verify direct requests for ineligible users fail before enabling the storefront flag. A custom field label alone is insufficient evidence.
 
-## Changed files
+Both existing German customer confirmation templates guard their bank instructions with payment_prepayment. Export the text and HTML bodies to a private directory outside the repository. Run the following separately on both files with a restricted umask.
 
-- lib/shopware/invoice.ts, checkout.ts, payment.ts and checkout-review.ts implement eligibility, method filtering, payment validation and currency-aware review.
-- app/kasse/checkout-fields.tsx, page.tsx, bestellung/page.tsx and payment-submit.tsx present German payment choices, instructions and pending states.
-- app/warenkorb/actions.ts invokes the payment validation before Shopware handles payment.
-- tests/payment-policy.test.ts and tests/checkout-review.test.ts cover payment policy and invalidated reviews.
-- .env.example documents optional server-only transfer details. No package changes.
+```sh
+umask 077
+node scripts/transfer-template.mjs < original.txt > candidate.txt
+node scripts/transfer-template.mjs < original.html > candidate.html
+```
 
-## Verification and production gates
+The converter rejects unfamiliar or already converted branches. Compare both diffs and render all four outcomes in the staging mail sink. Verify the total, recipient and reference, with no transfer block for invoice or card. Keep payment receipt mail separate from order confirmation. Never mark manual payments paid on submission.
 
-Automated tests use synthetic responses and no real transactions. They cover guests, first and returning customers, cancelled/unpaid/refunded orders, forced invoice attempts at payment initiation, ownership, amount mismatch, completed/pending transactions, and changed review currency/session. They do not exercise a deployed backend, provider redirects, webhook signing/replays, simultaneous submissions or wallet devices.
+## Stripe test setup
 
-1. Obtain a Shopware staging channel, backend version and plugin inventory, plus one approved provider's sandbox. Share credentials through the project's secret manager.
-2. Configure native invoice with a Shopware backend rule/validator enforcing the same qualifying history, including cart placement and post-order changes. Test direct requests and cross-customer access before making the method available.
-3. Verify the approved bank data source. When supplying display values via deployment configuration, set VIERO_TRANSFER_RECIPIENT and VIERO_TRANSFER_IBAN together, with VIERO_TRANSFER_BIC where applicable. Use matching approved details in the Shopware order confirmation email and verify delivery, amount, currency and order reference. No live email template has been edited.
-4. Configure the approved provider's official integration in staging, including test credentials, HTTPS return URLs, signed webhook secrets, domain verification, available methods and customer rules. Bind payment attempts to the order, amount and currency, verify retry and concurrency behaviour, and grant fulfillment only on trusted backend transitions.
-5. Test successful, failed, cancelled and pending outcomes, invalid signatures, duplicate events, interrupted sessions and refunds. Check desktop, tablet, iOS Safari/Apple Pay and Android Chrome/Google Pay. Verify Vorkasse stays unpaid until reconciled.
-6. Review results and obtain explicit deployment authorization before enabling production methods. No live credentials, bank settings, orders or payment configurations were changed during this work.
+1. Supply only test-mode keys in the isolated server environment using the names in .env.example. The browser receives the publishable key. Use separate least-privilege Shopware integration credentials for order and association reads and the paid transaction transition. Set the card method ID from that sandbox. The staging channel must pass the existing release checks.
+2. Configure a Stripe test webhook for payment_intent.succeeded at the staging HTTPS origin plus /api/stripe/webhook. Install its signing secret server-side. Keep the storefront access-controlled and allow Stripe to reach only that signed endpoint. Use the API version pinned by the installed SDK.
+3. Only after sandbox isolation and configuration have been verified, permit the sandbox through VIERO_STRIPE_TEST_VERIFIED. Production and live Stripe keys cannot enable this adapter. A live rollout requires a separate reviewed change after acceptance.
+4. Use Stripe test cards for success, 3DS challenge, failed authentication and declines. Verify explicit consent, guest exclusion, account isolation, reuse, session expiry, redirects, repeat clicks, cart changes, interrupted confirmation, cancellation and webhook replay. Confirm B2C and B2B amounts match Shopware in EUR. Test the final order and payment actions with altered client inputs.
+5. The card selection stores a short-lived Stripe method reference and masked suffix under the session and review. Confirmation follows order placement. Redis preserves one PaymentIntent ID per channel and order. The server verifies webhook signatures, retrieves the intent and captured charge, matches the order and transaction and re-reads the Shopware state after transition. A browser result alone cannot settle an order. A decline leaves an open transaction for retry. A cancelled intent, multiple transactions, changed consent, ambiguous reservation or settlement mismatch requires reconciliation. Never clear a reservation or create a second charge to work around an uncertain result.
 
-## Shopware Administration findings
+## Verification scope
 
-Shopware 6.6.10.4 lists Vorkasse as the sole assigned method and default on the Viero channel. The globally active Rechnung record uses technical name `payment_invoicepayment`; its availability-rule field is empty. The Viero channel has a custom-field tab named “Rechnung nach XY Bestellungen”, but that label alone does not establish backend enforcement. The custom “Direktüberweisung” description specifies a manual transfer and dispatch after receipt. Its bank details belong to that method and have not been verified for Viero Vorkasse. PayPal and PayPal invoice records are present and inactive in the payment overview. This does not establish merchant onboarding or wallet eligibility.
-
-## Checkout availability recheck — 30 November 2026
-
-Read-only calls to both Store API payment listings now return active Vorkasse, Direktüberweisung (`direktueberweisung`), Rechnung and Lastschrift. The storefront recognizes the verified custom transfer technical name without an environment override. Its manual-transfer open state does not prompt repeated payment initiation. Rechnung remains conditional on the registered customer's earlier non-cancelled order. Lastschrift is outside the requested methods; Kreditkarte is absent from the API listings and still requires a provider method. These results supersede the earlier sales-channel availability findings above. No Shopware configuration or orders were changed.
+Run npm test, npm run typecheck, npm run lint, npm run build and npm run release:smoke with the restricted workflow settings. Stripe SDK fixtures use synthetic HTTP responses and signed test events. These tests do not establish merchant onboarding, live Stripe capability, email delivery or Shopware rule enforcement. Follow [Namecheap operations](docs/namecheap-operations.md) for restricted deployment.

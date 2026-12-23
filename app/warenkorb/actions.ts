@@ -1,4 +1,6 @@
 "use server";
+import { cardChoice } from "@/lib/shopware/submission-store";
+import { paymentKind } from "@/lib/shopware/payment-methods";
 import { releasePolicy } from "@/lib/release";
 import { cookies } from "next/headers";
 import { checkoutDetails } from "@/lib/shopware/checkout";
@@ -74,18 +76,20 @@ export async function order(form: FormData) {
   )
     redirect("/warenkorb");
   const jar = await cookies();
-  const key = reviewKey(
-    await readSessionToken(),
-    cart,
-    await checkoutDetails(),
-  );
+  const token = await readSessionToken();
+  const details = await checkoutDetails();
+  const key = reviewKey(token, cart, details);
   if (!key || jar.get(reviewCookie)?.value !== key)
     redirect("/kasse?schritt=zahlung");
+  const method = details.methods[0].find((m) => m.id === details.payment);
+  const card = method && paymentKind(method) === "card";
+  const choice = card && token ? await cardChoice(token, key) : undefined;
+  if (card && !choice) redirect("/kasse?schritt=zahlung");
   // Consume review before dispatch, including on an ambiguous network failure.
   jar.delete(reviewCookie);
   let id: string;
   try {
-    id = await createReviewedOrder(key);
+    id = await createReviewedOrder(key, details.payment);
   } catch (error) {
     const definitive =
       error instanceof ShopwareError &&
@@ -100,6 +104,10 @@ export async function order(form: FormData) {
   }
   revalidatePath("/", "layout");
   jar.delete(reviewCookie);
+  if (choice && token) {
+    await cardChoice(token, id, choice).catch(() => undefined);
+    redirect("/kasse/bestellung?id=" + id);
+  }
   const paymentForm = new FormData();
   paymentForm.set("id", id);
   await pay(paymentForm);

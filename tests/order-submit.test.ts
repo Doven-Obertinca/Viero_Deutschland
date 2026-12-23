@@ -83,6 +83,8 @@ test("order history stops if Shopware repeats the same full page", async () => {
         lastName: "B",
         email: "test@example.invalid",
         guest: false,
+        accountType: "private",
+        groupId: "23b0a9d6180241ac8bfb1320e8a65381",
       }),
       false,
     );

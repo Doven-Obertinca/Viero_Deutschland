@@ -1,3 +1,4 @@
+import { cardOptions } from "@/lib/shopware/stripe";
 import { RegisterForm } from "@/components/account/register-form";
 import styles from "@/components/account/registration.module.css";
 import { Suspense } from "react";
@@ -387,6 +388,15 @@ export default async function Checkout({
                         <CheckoutFields
                           key={methods ? "methods" : "addresses"}
                           methods={methods}
+                          cards={
+                            methods &&
+                            customer &&
+                            details.methods[0].some((m) => m.name === "Karte")
+                              ? await cardOptions(customer).catch(
+                                  () => undefined,
+                                )
+                              : undefined
+                          }
                           data={details}
                         />
                       </div>
