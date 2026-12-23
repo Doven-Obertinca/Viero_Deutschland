@@ -2,7 +2,7 @@
 
 ## Current channel evidence
 
-Shopware 6.6.10.4 returned the same four methods from the channel listing and the anonymous availability query. The requested checkout includes only the following options in this order.
+On 23 December 2026 both VIERO channel listings returned only Vorkasse and Direktüberweisung after invoice and direct debit were unassigned. The table retains planned methods. See docs/VIERO-20261223-CUTOVER.md. The requested checkout includes only the following options in this order.
 
 | Checkout | Technical name and channel evidence | Conditions |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Shopware 6.6.10.4 returned the same four methods from the channel listing and th
 | Rechnung | `payment_invoicepayment` • `f5ca16792f564fb4aec86173a704dcdc` | Always valid (Default) in Admin. Keep VIERO_INVOICE_VERIFIED false until backend enforcement passes. |
 | Vorkasse | `payment_prepayment` • `4766ba009a9c4eafad92765da7d17c22` | Default. Configured recipient and IBAN. Reference is VIERO followed by a space and the order number. |
 
-The fourth assigned method, Lastschrift, is excluded. No wallet component is mounted. Novacolor uses separate card fields, optional saving and two manual transfer choices. Shopware's direct method and the VIERO runtime have matching recipient and IBAN. Both transfers await receipt before shipping. The direct method also permits post-order changes in Admin. Validate those separately. No merchant bank values belong in this repository.
+Lastschrift remains unassigned. No wallet component is mounted. Novacolor uses separate card fields, optional saving and two manual transfer choices. Shopware's direct method and the VIERO runtime have matching recipient and IBAN. Both transfers await receipt before shipping. The direct method also permits post-order changes in Admin. Validate those separately. No merchant bank values belong in this repository.
 
 ## Shopware prerequisites
 

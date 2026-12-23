@@ -2,6 +2,7 @@ import "server-only";
 import { paymentKind } from "./payment-methods";
 import { accountOrderSchema } from "./account-orders";
 import { storeRequest } from "./client";
+import { matchesOrderChannel } from "./order-channel";
 import { z } from "zod";
 import { isShopwareId } from "./urls";
 import {
@@ -77,7 +78,7 @@ export async function confirmedOrder(id: string, customer: Customer) {
     },
   );
   const order = result.orders.elements.find((o) => o.id === id);
-  if (!order) return;
+  if (!order || !matchesOrderChannel(order)) return;
   const orderCustomerId = order.orderCustomer?.customerId;
   // Shopware scopes /order to the active customer but can omit customerId.
   if (orderCustomerId != null && orderCustomerId !== activeCustomer.id) return;

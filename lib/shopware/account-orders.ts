@@ -1,4 +1,5 @@
 import "server-only";
+import { matchesOrderChannel } from "./order-channel";
 import { z } from "zod";
 import { storeRequest } from "./client";
 
@@ -18,6 +19,7 @@ const address = z.object({
 });
 export const accountOrderSchema = z.object({
   id: z.string(),
+  salesChannelId: z.string().optional(),
   orderNumber: z.string(),
   orderDateTime: z.string(),
   amountTotal: z.number(),
@@ -82,7 +84,9 @@ export async function getAccountOrders(page: number) {
     "/order",
     z.object({
       orders: z.object({
-        elements: z.array(accountOrderSchema),
+        elements: z
+          .array(accountOrderSchema)
+          .refine((rows) => rows.every(matchesOrderChannel)),
         total: z.number().optional(),
       }),
     }),

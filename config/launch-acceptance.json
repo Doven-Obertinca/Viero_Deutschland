@@ -1,17 +1,45 @@
 {
   "targetMonth": "2027-01",
   "checks": {
-    "hostingAndBackendRouting": { "passed": false, "evidence": "" },
-    "stagingCheckoutAndChannelIsolation": { "passed": false, "evidence": "" },
-    "businessApprovalAndInvoiceBackendRules": {
-      "passed": false,
-      "evidence": ""
+    "hostingAndBackendRouting": {
+      "passed": true,
+      "evidence": "2026-12-23: Namecheap production origin HTTPS 200; www redirect verified; runtime healthy; Shopware Store API HTTP 200; correct VIERO channel and EUR verified; backend hostname-specific noindex active; existing VIERO and Oberflaechenwelt homepages HTTP 200 without unintended noindex headers. Production preview smoke test passed."
     },
-    "paymentsAndBankDetails": { "passed": false, "evidence": "" },
-    "confirmationRecoveryAndOrderEmails": { "passed": false, "evidence": "" },
-    "inventoryInvoicesAndFulfillment": { "passed": false, "evidence": "" },
-    "concurrencyAndTimeoutReconciliation": { "passed": false, "evidence": "" },
-    "legalContentAndMobileCheckout": { "passed": false, "evidence": "" },
-    "backupsRollbackAndOberflaechenwelt": { "passed": false, "evidence": "" }
+    "stagingCheckoutAndChannelIsolation": {
+      "passed": true,
+      "evidence": "2026-12-23: Isolated Shopware DB confirms guest 10010, business 10009 and private 10007 in the intended channel. Fresh browser and wrong customer denied. Secondary channel rejected session replay (403) and returned no matching order after login. Guest sign-out blocked reuse."
+    },
+    "businessApprovalAndInvoiceBackendRules": {
+      "passed": true,
+      "evidence": "Owner approved standard B2B scope. Authenticated business 10009 and private guest 10010 used the same staged variant and shipping method, €16.80 net + €3.19 VAT per unit and equal shipping. Business guests rejected. Invoice excluded in production and rejected in staging (400). The 15% discount and €1,000 free shipping are deferred."
+    },
+    "paymentsAndBankDetails": {
+      "passed": true,
+      "evidence": "2026-12-23: Doven approved the Shopware and Namecheap bank details for real payments. Both VIERO templates match. Only Vorkasse and manual direct transfer assigned. Invoice, direct debit and card remain excluded. See docs/VIERO-20261223-CUTOVER.md."
+    },
+    "confirmationRecoveryAndOrderEmails": {
+      "passed": true,
+      "evidence": "2026-12-23: Business 10009 and guest 10010 rendered and matched MailCatcher text and HTML totals and references. Previous isolated recovery links matched. Gmail verified SPF, DKIM and DMARC on a 27 Nov VIERO confirmation. Staging order-link HEAD redirected privately. Verify candidate redirect before cutover."
+    },
+    "inventoryInvoicesAndFulfillment": {
+      "passed": true,
+      "evidence": "2026-12-23: Isolated one-unit stock reversal and reapplication, invoice PDF content, payment and dispatch transitions with rollback. Four DE DHL cart rates and 19% VAT verified without live orders. See docs/VIERO-20261223-CUTOVER.md."
+    },
+    "concurrencyAndTimeoutReconciliation": {
+      "passed": true,
+      "evidence": "2026-12-23: Offline Shopware and persistent Redis, four submitOrderOnce workers, one guest order, interrupted response and restart retry blocked, reconciled by database and captured confirmation. Separate timeout retained reservation. See docs/VIERO-20261223-CUTOVER.md."
+    },
+    "legalContentAndMobileCheckout": {
+      "passed": true,
+      "evidence": "2026-12-23: Owner approved legal pages. Chromium touch checkout to confirmation at 390px business and 375px guest. Required terms enforced. Narrow heading fix tested on guest confirmation at 320, 375 and 390px."
+    },
+    "backupsRollbackAndOberflaechenwelt": {
+      "passed": true,
+      "evidence": "2026-12-23: docs/VIERO-20261223-CUTOVER.md records isolated SQL restore, KAS export, verified Passenger backup and retained previous release, pinned old Shopware storefront and cart fallback, prior rollback rehearsal and Oberflaechenwelt isolation. No live switch."
+    },
+    "credentialRotation": {
+      "passed": false,
+      "evidence": "Authorized, pending coordinated shared database credential replacement, VIERO Store API key replacement, KAS/WebFTP session revocation and active APP_SECRET determination. No activation before verified completion."
+    }
   }
 }

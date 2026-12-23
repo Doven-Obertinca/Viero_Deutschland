@@ -254,6 +254,7 @@ for (const [index, profile] of [
                             {
                               id,
                               createdAt: "2026-03-01",
+                              salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
                               orderCustomer: { customerId: customer.id },
                               stateMachineState: { technicalName: "open" },
                             },
@@ -262,6 +263,7 @@ for (const [index, profile] of [
                       {
                         id: "earlier",
                         createdAt: "2026-02-01",
+                        salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
                         orderCustomer: { customerId: customer.id },
                         stateMachineState: { technicalName: "completed" },
                       },
@@ -275,6 +277,7 @@ for (const [index, profile] of [
                       id,
                       orderNumber: "fixture",
                       orderDateTime: "2026-01-01",
+                      salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
                       orderCustomer: {},
                       amountTotal: 169.46,
                       currency: { isoCode: "EUR" },

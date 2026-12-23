@@ -1,3 +1,4 @@
+import { matchesOrderChannel } from "./order-channel";
 import { z } from "zod";
 import { storeRequest } from "./client";
 import { invoiceEligible } from "./invoice";
@@ -65,6 +66,7 @@ export async function eligibleTransaction(id: string, customer: Customer) {
   const tx = order?.transactions[0];
   if (
     !order ||
+    !matchesOrderChannel(order) ||
     !tx ||
     order.stateMachineState.technicalName === "cancelled" ||
     tx.amount.totalPrice !== order.amountTotal ||
@@ -77,7 +79,6 @@ export async function eligibleTransaction(id: string, customer: Customer) {
   if (
     kind === "card" &&
     (order.currency?.isoCode !== "EUR" ||
-      order.salesChannelId !== process.env.SHOPWARE_EXPECTED_CHANNEL_ID ||
       order.transactions.length !== 1 ||
       !["open", "in_progress"].includes(order.stateMachineState.technicalName))
   )

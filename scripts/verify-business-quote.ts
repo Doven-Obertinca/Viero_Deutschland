@@ -15,10 +15,12 @@ export function verifyQuote(
     shippingCents: number;
     country: string;
   },
+  policy: "standard" | "future-business-benefits" = "standard",
 ) {
   const profile = classifyCustomer(customer);
   if (profile === "ineligible") return false;
-  const approved = profile === "approved-business";
+  const benefits =
+    policy === "future-business-benefits" && profile === "approved-business";
   const {
     standardCents,
     productCents,
@@ -38,10 +40,10 @@ export function verifyQuote(
     !standardCents
   )
     return false;
-  const free = approved && country === "DE" && thresholdBasisCents >= 100_000;
+  const free = benefits && country === "DE" && thresholdBasisCents >= 100_000;
   return (
     productCents ===
-      (approved ? Math.round((standardCents * 85) / 100) : standardCents) &&
+      (benefits ? Math.round((standardCents * 85) / 100) : standardCents) &&
     shippingCents === (free ? 0 : standardShippingCents)
   );
 }

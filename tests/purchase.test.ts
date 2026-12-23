@@ -59,6 +59,7 @@ test("one reviewed order, owned prepayment and authoritative paid state", async 
             elements: [
               {
                 id,
+                salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
                 orderCustomer: { customerId: customer.id },
                 amountTotal: 42,
                 stateMachineState: { technicalName: "open" },

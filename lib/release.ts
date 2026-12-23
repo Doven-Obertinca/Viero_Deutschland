@@ -21,7 +21,8 @@ export function productionReady(env: Environment) {
     configuredPayments(env).some((kind) => kind !== "invoice") &&
     /^https:\/\/[a-z0-9.-]+\/?$/i.test(env.UPSTASH_REDIS_REST_URL ?? "") &&
     !!env.UPSTASH_REDIS_REST_TOKEN &&
-    Object.keys(checks).length >= 9 &&
+    checks.credentialRotation?.passed === true &&
+    Object.keys(checks).length >= 10 &&
     Object.values(checks).every((c) => c.passed === true && !!c.evidence.trim())
   );
 }

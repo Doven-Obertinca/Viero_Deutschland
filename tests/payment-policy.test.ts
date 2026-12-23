@@ -17,6 +17,7 @@ const customer = {
 };
 const makeOrder = (state: string, transaction: string) => ({
   id: "order",
+  salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
   orderCustomer: { customerId: "customer" },
   stateMachineState: { technicalName: state },
   amountTotal: 10,
@@ -41,6 +42,7 @@ test("invoice history and payment initiation use authenticated Shopware order st
     assert.equal(new Headers(init.headers).get("sw-context-token"), token);
     return Response.json({ orders: { elements: orders } });
   });
+  process.env.SHOPWARE_EXPECTED_CHANNEL_ID = "a".repeat(32);
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
   process.env.VIERO_TRANSFER_RECIPIENT = "fixture";
@@ -121,6 +123,10 @@ test("custom transfer needs verified bank instructions and matching technical ID
     return Response.json({ orders: { elements: [order] } });
   });
   assert.equal(await paymentAllowed("order", customer), true);
+  order.salesChannelId = "b".repeat(32);
+  assert.equal(await paymentAllowed("order", customer), false);
+  assert.equal(await invoiceEligible(customer), false);
+  order.salesChannelId = process.env.SHOPWARE_EXPECTED_CHANNEL_ID;
   order.orderCustomer.customerId = "other";
   assert.equal(await paymentAllowed("order", customer), false);
 });
@@ -168,6 +174,7 @@ test("production preview filters unconfigured methods just like launch", () => {
 });
 
 test("later purchases cannot retroactively qualify a first order for invoice", async (t) => {
+  process.env.SHOPWARE_EXPECTED_CHANNEL_ID = "a".repeat(32);
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "fixture";
   const order = { ...makeOrder("open", "open"), createdAt: "2026-02-01" };

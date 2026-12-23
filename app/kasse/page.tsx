@@ -99,8 +99,8 @@ export default async function Checkout({
             <h1>Willkommen bei Viero.</h1>
 
             <p>
-              Melden Sie sich für Ihre Geschäftskonditionen an oder bestellen
-              Sie privat als Gast.
+              Für eine geschäftliche Bestellung melden Sie sich an oder erstellen
+              ein Geschäftskundenkonto. Privat können Sie auch als Gast bestellen.
             </p>
           </div>
 

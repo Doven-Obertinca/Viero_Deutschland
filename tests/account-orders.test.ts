@@ -72,3 +72,19 @@ test("missing optional order associations remain unknown rather than indicating 
     "Sonderfreigabe",
   );
 });
+
+test("order channel must be present and match the configured storefront", async (t) => {
+  const { matchesOrderChannel } = await import("../lib/shopware/order-channel");
+  const previous = process.env.SHOPWARE_EXPECTED_CHANNEL_ID;
+  t.after(() => {
+    if (previous === undefined) delete process.env.SHOPWARE_EXPECTED_CHANNEL_ID;
+    else process.env.SHOPWARE_EXPECTED_CHANNEL_ID = previous;
+  });
+  const salesChannelId = "a".repeat(32);
+  delete process.env.SHOPWARE_EXPECTED_CHANNEL_ID;
+  assert.equal(matchesOrderChannel({}), false);
+  process.env.SHOPWARE_EXPECTED_CHANNEL_ID = salesChannelId;
+  assert.equal(matchesOrderChannel({}), false);
+  assert.equal(matchesOrderChannel({ salesChannelId: "b".repeat(32) }), false);
+  assert.equal(matchesOrderChannel({ salesChannelId }), true);
+});

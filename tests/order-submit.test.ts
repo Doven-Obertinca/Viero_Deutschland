@@ -59,6 +59,7 @@ test("order history stops if Shopware repeats the same full page", async () => {
   const originalFetch = globalThis.fetch;
   const originalUrl = process.env.SHOPWARE_STORE_API_URL;
   const originalKey = process.env.SHOPWARE_STORE_API_ACCESS_KEY;
+  process.env.SHOPWARE_EXPECTED_CHANNEL_ID = "a".repeat(32);
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
   let calls = 0;
@@ -68,6 +69,7 @@ test("order history stops if Shopware repeats the same full page", async () => {
       orders: {
         elements: Array.from({ length: 50 }, (_, i) => ({
           id: String(i),
+          salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
           orderCustomer: { customerId: "customer" },
           stateMachineState: { technicalName: "cancelled" },
           transactions: [{ stateMachineState: { technicalName: "open" } }],

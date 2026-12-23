@@ -52,7 +52,7 @@ for (const [name, customer] of Object.entries({
 })) {
   test(
     name +
-      " may purchase, only approved businesses receive business conditions",
+      " may purchase, only verified business accounts use the approved group",
     (t) => {
       mockLiveRelease(t);
       assert.ok(canPurchase(customer));
@@ -178,6 +178,7 @@ test("pending businesses cannot use invoice history, net pricing or inconsistent
           elements: [
             {
               id: "old",
+              salesChannelId: process.env.SHOPWARE_EXPECTED_CHANNEL_ID,
               orderCustomer: { customerId: standard.id },
               stateMachineState: { technicalName: "completed" },
             },
@@ -313,8 +314,43 @@ test("approved orders and payments require matching group, display, currency and
   assert.equal(writes, 2);
 });
 
-test("Shopware quote acceptance checks 15% and the inclusive German shipping boundary", async () => {
+test("business checkout requires an account and uses standard launch prices and shipping", async () => {
   const { verifyQuote } = await import("../scripts/verify-business-quote");
+  for (const customer of [pending, legacyBusiness, approved]) {
+    assert.equal(canPurchase({ ...customer, guest: true }), false);
+    for (const thresholdBasisCents of [99999, 100000, 100001]) {
+      const quote = {
+        standardCents: 10000,
+        productCents: 10000,
+        thresholdBasisCents,
+        standardShippingCents: 1400,
+        shippingCents: 1400,
+        country: "DE",
+      };
+      assert.ok(verifyQuote(customer, quote));
+      assert.ok(!verifyQuote(customer, { ...quote, productCents: 8500 }));
+      assert.ok(!verifyQuote(customer, { ...quote, shippingCents: 0 }));
+    }
+  }
+  assert.ok(
+    verifyQuote(approved, {
+      standardCents: 1680,
+      productCents: 1680,
+      thresholdBasisCents: 3360,
+      standardShippingCents: 0,
+      shippingCents: 0,
+      country: "DE",
+    }),
+  );
+});
+
+test("deferred business quote policy retains discount and German shipping boundary", async () => {
+  const { verifyQuote: check } =
+    await import("../scripts/verify-business-quote");
+  const verifyQuote = (
+    customer: Parameters<typeof check>[0],
+    quote: Parameters<typeof check>[1],
+  ) => check(customer, quote, "future-business-benefits");
   const regular = {
     standardCents: 10000,
     productCents: 10000,

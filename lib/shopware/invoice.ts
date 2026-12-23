@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { matchesOrderChannel } from "./order-channel";
 import { z } from "zod";
 import { canCheckout, hasBusinessPrivileges, type Customer } from "./account";
 import { storeRequest } from "./client";
@@ -8,6 +9,7 @@ const history = z.object({
     elements: z.array(
       z.object({
         id: z.string(),
+        salesChannelId: z.string().optional(),
         createdAt: z.string().optional(),
         orderCustomer: z.object({ customerId: z.string().nullable() }),
         stateMachineState: state,
@@ -45,6 +47,7 @@ export const invoiceEligible = cache(async function invoiceEligible(
         },
       },
     });
+    if (!orders.elements.every(matchesOrderChannel)) return false;
     const fresh = orders.elements.filter((order) => !seen.has(order.id));
     if (!fresh.length) return false;
     fresh.forEach((order) => seen.add(order.id));

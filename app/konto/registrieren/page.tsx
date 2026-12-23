@@ -60,7 +60,7 @@ export default async function RegisterPage({
           Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link in Ihrem
           Postfach.{" "}
           {!personal &&
-            "Nach der Bestätigung können Sie regulär bestellen. Geschäftskonditionen gelten ab Freigabe."}
+            "Nach der Bestätigung können Sie sich anmelden und zu regulären Preisen bestellen."}
         </p>
       ) : submitted ? (
         <p role="status">
