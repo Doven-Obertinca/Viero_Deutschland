@@ -25,15 +25,15 @@ node -e 'process.exit(process.platform==="linux" && process.arch==="x64" && proc
 origin=false
 for attempt in 1 2 3; do
   headers=$(curl -q -fsS --max-time 8 --resolve viero-deutschland.de:443:198.54.126.125 -D - -o /dev/null https://viero-deutschland.de/) || continue
-  if grep -Eq '^HTTP/[^ ]+ 200' <<<"$headers" && grep -Eiq '^x-robots-tag:.*noindex' <<<"$headers"; then
-    echo originHttps200Noindex=true
+  if grep -Eq '^HTTP/[^ ]+ 200' <<<"$headers" && ! grep -Eiq '^x-robots-tag:.*noindex' <<<"$headers"; then
+    echo originHttps200Indexable=true
     origin=true
     break
   fi
-  echo originHttps200Noindex=false
+  echo originHttps200Indexable=false
   exit 1
 done
-[[ $origin == true ]] || { echo originHttps200Noindex=unavailable; exit 2; }
+[[ $origin == true ]] || { echo originHttps200Indexable=unavailable; exit 2; }
 
 node --input-type=commonjs - "$root" <<'NODE'
 const fs = require("node:fs");
@@ -44,8 +44,8 @@ const expected = {
     "https://shopware.viero-deutschland.de/store-api",
   SHOPWARE_ENVIRONMENT: "production",
   SHOPWARE_EXPECTED_CHANNEL_ID: "01907421f12572c39efe08062d1036d5",
-  VIERO_RELEASE_MODE: "preview",
-  VIERO_LAUNCH_APPROVED: "false",
+  VIERO_RELEASE_MODE: "live",
+  VIERO_LAUNCH_APPROVED: "true",
 };
 let redisUrl;
 const release = fs.realpathSync(root + "/current");
@@ -126,7 +126,7 @@ console.log(`redisConfigurationValid=${Boolean(redisUrl)}`);
 
 async function main() {
   for(const [key,value] of Object.entries(expected)) console.log(key+"Matches="+(env[key]===value));
-  console.log("writesDisabled="+(env.VIERO_STAGING_WRITES!=="true"));
+  console.log("stagingWritesDisabled="+(env.VIERO_STAGING_WRITES!=="true"));
   const shop = env.SHOPWARE_STORE_API_URL === expected.SHOPWARE_STORE_API_URL && !!env.SHOPWARE_STORE_API_ACCESS_KEY;
   let context = null;
   let contextStatus = null;
@@ -242,6 +242,7 @@ async function main() {
     publicStatus = response.status;
   } catch {}
   console.log(`publicHttpsStatus=${publicStatus ?? "unavailable"}`);
+  if (publicStatus !== 200) process.exitCode = 1;
 }
 main().catch(() => {
   console.log("runtimeInspectionCompleted=false");
