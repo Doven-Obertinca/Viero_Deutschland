@@ -38,8 +38,8 @@
       "evidence": "2026-12-23: docs/VIERO-20261223-CUTOVER.md records isolated SQL restore, KAS export, verified Passenger backup and retained previous release, pinned old Shopware storefront and cart fallback, prior rollback rehearsal and Oberflaechenwelt isolation. No live switch."
     },
     "credentialRotation": {
-      "passed": false,
-      "evidence": "Authorized, pending coordinated shared database credential replacement, VIERO Store API key replacement, KAS/WebFTP session revocation and active APP_SECRET determination. No activation before verified completion."
+      "passed": true,
+      "evidence": "2026-12-23: Owner confirmed shared database credential replacement, APP_SECRET remediation and KAS/WebFTP session invalidation. VIERO Store API key and Redis credentials rotated. Post-change production inspection confirmed Shopware HTTP 200, correct sales channel and Redis connectivity. Credential remediation is based on owner confirmation."
     }
   }
 }
