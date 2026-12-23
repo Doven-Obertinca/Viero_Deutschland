@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { invoiceEligible } from "../lib/shopware/invoice";
 import { paymentKind } from "../lib/shopware/payment-methods";
 import { paymentAllowed } from "../lib/shopware/payment";
+import { SESSION_COOKIE } from "../lib/shopware/session";
+const load = createRequire(import.meta.url);
 const customer = {
   id: "customer",
   firstName: "Test",
@@ -27,9 +30,17 @@ const makeOrder = (state: string, transaction: string) => ({
   ],
 });
 test("invoice history and payment initiation use authenticated Shopware order state", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ orders: { elements: orders } }),
-  );
+  const token = "s".repeat(32);
+  t.mock.method(load("next/headers"), "cookies", async () => ({
+    get: (name: string) =>
+      name === SESSION_COOKIE ? { value: token } : undefined,
+  }));
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const route = new URL(url).pathname.replace("/store-api", "");
+    if (route === "/account/customer") return Response.json(customer);
+    assert.equal(new Headers(init.headers).get("sw-context-token"), token);
+    return Response.json({ orders: { elements: orders } });
+  });
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
   process.env.VIERO_TRANSFER_RECIPIENT = "fixture";
@@ -96,11 +107,19 @@ test("custom transfer needs verified bank instructions and matching technical ID
   assert.equal(paymentKind({ ...method, id: "other" }, env), null);
   assert.equal(paymentKind(method, env), "transfer");
   Object.assign(process.env, env);
+  const token = "s".repeat(32);
+  t.mock.method(load("next/headers"), "cookies", async () => ({
+    get: (name: string) =>
+      name === SESSION_COOKIE ? { value: token } : undefined,
+  }));
   const order = makeOrder("open", "open");
   Object.assign(order.transactions[0].paymentMethod, method);
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ orders: { elements: [order] } }),
-  );
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const route = new URL(url).pathname.replace("/store-api", "");
+    if (route === "/account/customer") return Response.json(customer);
+    assert.equal(new Headers(init.headers).get("sw-context-token"), token);
+    return Response.json({ orders: { elements: [order] } });
+  });
   assert.equal(await paymentAllowed("order", customer), true);
   order.orderCustomer.customerId = "other";
   assert.equal(await paymentAllowed("order", customer), false);

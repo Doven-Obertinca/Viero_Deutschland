@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { businessGroupId, canPurchase } from "../lib/shopware/account";
@@ -7,6 +8,11 @@ import { mockLiveRelease, liveFixture } from "./release-fixture";
 
 test("one reviewed order, owned prepayment and authoritative paid state", async (t) => {
   mockLiveRelease(t);
+  const token = "s".repeat(32);
+  t.mock.method(createRequire(import.meta.url)("next/headers"), "cookies", async () => ({
+    get: (name: string) =>
+      name === "viero-context" ? { value: token } : undefined,
+  }));
   const id = "a".repeat(32),
     key = "b".repeat(64);
   const customer = {
@@ -45,6 +51,8 @@ test("one reviewed order, owned prepayment and authoritative paid state", async 
         orders++;
         return Response.json({ id });
       }
+      if (path === "/store-api/account/customer")
+        return Response.json(customer);
       if (path === "/store-api/order")
         return Response.json({
           orders: {

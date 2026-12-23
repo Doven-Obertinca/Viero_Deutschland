@@ -4,9 +4,20 @@ import { accountOrderSchema } from "./account-orders";
 import { storeRequest } from "./client";
 import { z } from "zod";
 import { isShopwareId } from "./urls";
-import { canCheckout, type Customer } from "./account";
+import {
+  canCheckout,
+  getCheckoutCustomer,
+  type Customer,
+} from "./account";
 export async function confirmedOrder(id: string, customer: Customer) {
   if (!isShopwareId(id) || !canCheckout(customer)) return;
+  const activeCustomer = await getCheckoutCustomer();
+  if (
+    !activeCustomer ||
+    activeCustomer.id !== customer.id ||
+    !canCheckout(activeCustomer)
+  )
+    return;
   const result = await storeRequest(
     "/order",
     z.object({
@@ -14,7 +25,9 @@ export async function confirmedOrder(id: string, customer: Customer) {
         elements: z.array(
           accountOrderSchema.extend({
             id: z.string(),
-            orderCustomer: z.object({ customerId: z.string().nullable() }),
+            orderCustomer: z
+              .object({ customerId: z.string().nullable().optional() })
+              .nullish(),
             amountTotal: z.number(),
             currency: z.object({ isoCode: z.string() }),
             orderNumber: z.string().trim().min(1),
@@ -63,9 +76,12 @@ export async function confirmedOrder(id: string, customer: Customer) {
       },
     },
   );
-  return result.orders.elements.find(
-    (o) => o.id === id && o.orderCustomer.customerId === customer.id,
-  );
+  const order = result.orders.elements.find((o) => o.id === id);
+  if (!order) return;
+  const orderCustomerId = order.orderCustomer?.customerId;
+  // Shopware scopes /order to the active customer but can omit customerId.
+  if (orderCustomerId != null && orderCustomerId !== activeCustomer.id) return;
+  return order;
 }
 
 // Both VIERO Shopware confirmation templates use this exact reference.

@@ -1,6 +1,6 @@
 import "server-only";
 import { guestGroupId } from "./guest";
-import { shopwareConfig } from "./config";
+import { registrationStorefrontOrigin } from "./config";
 import {
   registrationChannel,
   realPreviewRegistration,
@@ -167,7 +167,7 @@ export async function registerCustomer(
             : {}),
           ...(vatId ? { vatIds: [vatId] } : {}),
           acceptedDataProtection: true,
-          storefrontUrl: new URL(shopwareConfig().url).origin,
+          storefrontUrl: registrationStorefrontOrigin(),
         },
       },
     );
@@ -185,7 +185,11 @@ export async function registerCustomer(
         return "Bitte prüfen Sie Ihre E-Mail-Adresse.";
       if (error.code === "REJECTED")
         return "Bitte prüfen Sie Ihre Firmen- und Adressangaben.";
-      if (error.code === "CONFIGURATION" || error.code === "CREDENTIALS")
+      if (
+        error.code === "CONFIGURATION" ||
+        error.code === "CREDENTIALS" ||
+        (error instanceof Error && error.message === "CONFIGURATION")
+      )
         return "Die Registrierung ist derzeit nicht verfügbar. Bitte kontaktieren Sie uns.";
     }
     return "Die Registrierung konnte nicht bestätigt werden. Bitte prüfen Sie Ihr Postfach, bevor Sie es erneut versuchen.";

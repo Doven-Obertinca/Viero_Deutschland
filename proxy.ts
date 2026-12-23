@@ -23,9 +23,10 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (
     ["GET", "HEAD"].includes(request.method) &&
-    /^\/(?:media|thumbnail|widgets\/cms|account\/(?:recover|register|registration|confirm)|registrierung|Datenschutz|agb)(?:\/|$)/i.test(
-      path,
-    )
+    (/^\/account\/order\/[a-z0-9_-]{32}\/?$/i.test(path) ||
+      /^\/(?:media|thumbnail|widgets\/cms|account\/(?:recover|register|registration|confirm)|registrierung|Datenschutz|agb)(?:\/|$)/i.test(
+        path,
+      ))
   ) {
     const origin = storefrontOrigin();
     if (origin !== request.nextUrl.origin) {

@@ -275,7 +275,7 @@ for (const [index, profile] of [
                       id,
                       orderNumber: "fixture",
                       orderDateTime: "2026-01-01",
-                      orderCustomer: { customerId: customer.id },
+                      orderCustomer: {},
                       amountTotal: 169.46,
                       currency: { isoCode: "EUR" },
                       stateMachineState: { technicalName: "open" },

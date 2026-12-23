@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
@@ -237,6 +238,11 @@ test("Stripe SDK fixture binds one EUR intent to an owned transaction, saves onl
   Object.assign(process.env, env, {
     SHOPWARE_STAGING_GUEST_GROUP_ID: "1".repeat(32),
   });
+  const token = "s".repeat(32);
+  t.mock.method(createRequire(import.meta.url)("next/headers"), "cookies", async () => ({
+    get: (name: string) =>
+      name === "viero-context" ? { value: token } : undefined,
+  }));
   const buyer = {
     id: "buyer",
     guest: false,
@@ -298,6 +304,8 @@ test("Stripe SDK fixture binds one EUR intent to an owned transaction, saves onl
         redis.set(args[3], args[5]);
         return json({ result: 1 });
       }
+      if (route === "/store-api/account/customer")
+        return json(buyer);
       if (route === "/store-api/order")
         return json({ orders: { elements: [order] } });
       if (route === "/api/oauth/token")

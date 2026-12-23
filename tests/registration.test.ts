@@ -57,6 +57,7 @@ function setup(
     SHOPWARE_EXPECTED_CHANNEL_ID: channel,
     SHOPWARE_STORE_API_URL: "https://sandbox.invalid/store-api",
     SHOPWARE_STORE_API_ACCESS_KEY: "mock",
+    SHOPWARE_STOREFRONT_URL: "http://localhost",
   };
   for (const [key, value] of Object.entries(env)) {
     const old = process.env[key];
@@ -99,6 +100,12 @@ function setup(
       assert.equal(data.billingAddress.firstName, customer.firstName);
       assert.equal(data.billingAddress.lastName, customer.lastName);
       assert.equal(data.billingAddress.countryId, form().get("billingCountry"));
+      assert.equal(
+        data.storefrontUrl,
+        actual === vieroChannelId
+          ? process.env.SITE_URL
+          : "http://localhost",
+      );
       if (personal) {
         assert.equal(data.accountType, "private");
         for (const key of ["company", "vatIds", "requestedGroupId", "groupId"])
@@ -108,12 +115,6 @@ function setup(
         return reply();
       }
       assert.equal(data.requestedGroupId, businessGroupId);
-      assert.equal(
-        data.storefrontUrl,
-        actual === vieroChannelId
-          ? "https://shopware.viero-deutschland.de"
-          : "https://sandbox.invalid",
-      );
       assert.equal(data.accountType, "business");
       assert.equal(data.guest, false);
       assert.equal(data.company, "Example");

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { storeRequest } from "./client";
 import { invoiceEligible } from "./invoice";
 import { paymentKind } from "./payment-methods";
-import type { Customer } from "./account";
+import { canCheckout, getCheckoutCustomer, type Customer } from "./account";
 export const transactionSchema = z.object({
   id: z.string(),
   amount: z.object({ totalPrice: z.number() }),
@@ -16,6 +16,14 @@ export async function paymentAllowed(id: string, customer: Customer) {
   return !!(await eligibleTransaction(id, customer));
 }
 export async function eligibleTransaction(id: string, customer: Customer) {
+  if (!canCheckout(customer)) return false;
+  const activeCustomer = await getCheckoutCustomer();
+  if (
+    !activeCustomer ||
+    activeCustomer.id !== customer.id ||
+    !canCheckout(activeCustomer)
+  )
+    return false;
   const result = await storeRequest(
     "/order",
     z.object({
@@ -26,7 +34,9 @@ export async function eligibleTransaction(id: string, customer: Customer) {
             amountTotal: z.number().positive(),
             currency: z.object({ isoCode: z.string() }).optional(),
             salesChannelId: z.string().optional(),
-            orderCustomer: z.object({ customerId: z.string().nullable() }),
+            orderCustomer: z
+              .object({ customerId: z.string().nullable().optional() })
+              .nullish(),
             stateMachineState: z.object({ technicalName: z.string() }),
             transactions: z.array(transactionSchema),
           }),
@@ -48,9 +58,10 @@ export async function eligibleTransaction(id: string, customer: Customer) {
       },
     },
   );
-  const order = result.orders.elements.find(
-    (o) => o.id === id && o.orderCustomer.customerId === customer.id,
-  );
+  const order = result.orders.elements.find((o) => o.id === id);
+  const orderCustomerId = order?.orderCustomer?.customerId;
+  if (orderCustomerId != null && orderCustomerId !== activeCustomer.id)
+    return false;
   const tx = order?.transactions[0];
   if (
     !order ||
