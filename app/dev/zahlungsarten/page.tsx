@@ -1,3 +1,4 @@
+import { paymentOrder } from "@/lib/shopware/payment-methods";
 import { notFound } from "next/navigation";
 import { PaymentOptions } from "../../kasse/payment-options";
 export const metadata = {
@@ -6,7 +7,7 @@ export const metadata = {
 };
 export default function PaymentPreview() {
   if (process.env.NODE_ENV !== "development") notFound();
-  const names = ["Vorkasse", "Rechnung", "Direktüberweisung", "Kreditkarte"];
+  const names = paymentOrder;
   return (
     <section className="commerce-page">
       <h1>Zahlungsarten</h1>

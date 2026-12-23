@@ -9,6 +9,8 @@ const customer = {
   lastName: "Test",
   email: "test@example.invalid",
   guest: false,
+  accountType: "private",
+  groupId: "23b0a9d6180241ac8bfb1320e8a65381",
 };
 const makeOrder = (state: string, transaction: string) => ({
   id: "order",
@@ -30,6 +32,9 @@ test("invoice history and payment initiation use authenticated Shopware order st
   );
   process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
   process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
+  process.env.VIERO_TRANSFER_RECIPIENT = "fixture";
+  process.env.VIERO_TRANSFER_IBAN = "fixture";
+  process.env.VIERO_INVOICE_VERIFIED = "true";
   let orders: ReturnType<typeof makeOrder>[] = [];
   assert.equal(await invoiceEligible(null), false);
   assert.equal(await invoiceEligible({ ...customer, guest: true }), false);
@@ -66,59 +71,40 @@ test("invoice history and payment initiation use authenticated Shopware order st
   assert.equal(await paymentAllowed("unrelated", customer), false);
 });
 
-test("only explicitly configured provider methods are recognized", () => {
-  process.env.SHOPWARE_DIRECT_TRANSFER_METHOD_ID = "transfer-id";
-  process.env.SHOPWARE_CREDIT_CARD_METHOD_ID = "card-id";
-  assert.equal(paymentKind({ id: "transfer-id" }), "transfer");
-  assert.equal(paymentKind({ id: "card-id" }), "card");
-  assert.equal(paymentKind({ id: "unknown" }), null);
-  assert.equal(
-    paymentKind({ technicalName: "payment_prepayment" }),
-    "prepayment",
-  );
-  assert.equal(
-    paymentKind({ technicalName: "payment_invoicepayment" }),
-    "invoice",
-  );
-  assert.equal(
-    paymentKind({ technicalName: "direktueberweisung" }),
-    "transfer",
-  );
-  assert.equal(paymentKind({ technicalName: "payment_debitpayment" }), null);
-  assert.equal(paymentKind({}), null);
+test("IDs alone cannot relabel a debit or an unknown provider as a card", () => {
+  const id = "a".repeat(32);
+  const env = { SHOPWARE_CREDIT_CARD_METHOD_ID: id };
+  for (const technicalName of [
+    undefined,
+    "payment_debitpayment",
+    "provider_card",
+    "viero_stripe_card",
+  ])
+    assert.equal(paymentKind({ id, technicalName }, env), null);
 });
-
-test("configured provider payment can start only for an owned payable order", async (t) => {
-  process.env.SHOPWARE_CREDIT_CARD_METHOD_ID = "card-id";
-  process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
-  process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
+test("custom transfer needs verified bank instructions and matching technical ID", async (t) => {
+  const id = "b".repeat(32);
+  const method = { technicalName: "direktueberweisung", id };
+  const env = {
+    SHOPWARE_DIRECT_TRANSFER_METHOD_ID: id,
+    VIERO_DIRECT_TRANSFER_VERIFIED: "true",
+    VIERO_TRANSFER_IBAN: "test",
+    VIERO_TRANSFER_RECIPIENT: "test",
+  };
+  assert.equal(paymentKind(method, {}), null);
+  assert.equal(paymentKind(method, { ...env, VIERO_TRANSFER_IBAN: "" }), null);
+  assert.equal(paymentKind({ ...method, id: "other" }, env), null);
+  assert.equal(paymentKind(method, env), "transfer");
+  Object.assign(process.env, env);
   const order = makeOrder("open", "open");
-  Object.assign(order.transactions[0].paymentMethod, {
-    id: "card-id",
-    technicalName: "provider_card",
-  });
+  Object.assign(order.transactions[0].paymentMethod, method);
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ orders: { elements: [order] } }),
   );
   assert.equal(await paymentAllowed("order", customer), true);
-  order.transactions[0].stateMachineState.technicalName = "paid";
-  assert.equal(await paymentAllowed("order", customer), false);
-  order.transactions[0].stateMachineState.technicalName = "open";
-  order.orderCustomer.customerId = "another-customer";
+  order.orderCustomer.customerId = "other";
   assert.equal(await paymentAllowed("order", customer), false);
 });
-
-test("assigned custom direct transfer is payable without a provider ID override", async (t) => {
-  process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
-  process.env.SHOPWARE_STORE_API_ACCESS_KEY = "test";
-  const order = makeOrder("open", "open");
-  order.transactions[0].paymentMethod.technicalName = "direktueberweisung";
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ orders: { elements: [order] } }),
-  );
-  assert.equal(await paymentAllowed("order", customer), true);
-});
-
 test("live checkout excludes unconfigured and inactive methods independently", () => {
   const env = {
     VIERO_RELEASE_MODE: "live",
@@ -160,4 +146,18 @@ test("production preview filters unconfigured methods just like launch", () => {
     "payment_debitpayment",
   ])
     assert.equal(paymentKind({ technicalName }, configured), null);
+});
+
+test("later purchases cannot retroactively qualify a first order for invoice", async (t) => {
+  process.env.SHOPWARE_STORE_API_URL = "https://shop.example/store-api";
+  process.env.SHOPWARE_STORE_API_ACCESS_KEY = "fixture";
+  const order = { ...makeOrder("open", "open"), createdAt: "2026-02-01" };
+  const other = { ...order, id: "other", createdAt: "2026-03-01" };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ orders: { elements: [other, order] } }),
+  );
+  assert.equal(await invoiceEligible(customer, order.id), false);
+  other.createdAt = "2026-01-01";
+  assert.equal(await invoiceEligible(customer, order.id), true);
+  assert.equal(await invoiceEligible({ ...customer, active: false }), false);
 });

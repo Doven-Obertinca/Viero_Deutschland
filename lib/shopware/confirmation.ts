@@ -1,4 +1,5 @@
 import "server-only";
+import { paymentKind } from "./payment-methods";
 import { accountOrderSchema } from "./account-orders";
 import { storeRequest } from "./client";
 import { z } from "zod";
@@ -23,6 +24,7 @@ export async function confirmedOrder(id: string, customer: Customer) {
                   amount: z.object({ totalPrice: z.number() }).nullish(),
                   paymentMethod: z
                     .object({
+                      id: z.string().optional(),
                       name: z.string(),
                       technicalName: z.string().nullish(),
                     })
@@ -71,15 +73,17 @@ export function prepaymentReference(
   order: NonNullable<Awaited<ReturnType<typeof confirmedOrder>>>,
 ) {
   const tx = order.transactions?.[0];
+  const direct =
+    !!tx?.paymentMethod && paymentKind(tx.paymentMethod) === "transfer";
   if (
     !order.stateMachineState ||
     order.stateMachineState.technicalName === "cancelled" ||
-    tx?.paymentMethod?.technicalName !== "payment_prepayment" ||
-    tx.stateMachineState?.technicalName !== "open" ||
+    (!direct && tx?.paymentMethod?.technicalName !== "payment_prepayment") ||
+    tx?.stateMachineState?.technicalName !== "open" ||
     order.currency.isoCode !== "EUR" ||
     order.amountTotal <= 0 ||
     tx.amount?.totalPrice !== order.amountTotal
   )
     return null;
-  return `VIERO ${order.orderNumber}`;
+  return direct ? order.orderNumber : `VIERO ${order.orderNumber}`;
 }

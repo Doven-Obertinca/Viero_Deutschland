@@ -23,7 +23,9 @@ export async function eligibleTransaction(id: string, customer: Customer) {
         elements: z.array(
           z.object({
             id: z.string(),
-            amountTotal: z.number(),
+            amountTotal: z.number().positive(),
+            currency: z.object({ isoCode: z.string() }).optional(),
+            salesChannelId: z.string().optional(),
             orderCustomer: z.object({ customerId: z.string().nullable() }),
             stateMachineState: z.object({ technicalName: z.string() }),
             transactions: z.array(transactionSchema),
@@ -36,6 +38,7 @@ export async function eligibleTransaction(id: string, customer: Customer) {
         ids: [id],
         associations: {
           orderCustomer: {},
+          currency: {},
           stateMachineState: {},
           transactions: {
             sort: [{ field: "createdAt", order: "DESC" }],
@@ -60,6 +63,14 @@ export async function eligibleTransaction(id: string, customer: Customer) {
   )
     return false;
   const kind = paymentKind(tx.paymentMethod);
+  if (
+    kind === "card" &&
+    (order.currency?.isoCode !== "EUR" ||
+      order.salesChannelId !== process.env.SHOPWARE_EXPECTED_CHANNEL_ID ||
+      order.transactions.length !== 1 ||
+      !["open", "in_progress"].includes(order.stateMachineState.technicalName))
+  )
+    return false;
   if (!kind || (kind === "invoice" && !(await invoiceEligible(customer, id))))
     return false;
   return tx;

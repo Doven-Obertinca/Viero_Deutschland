@@ -1,16 +1,39 @@
 "use client";
 import { PaymentOptions } from "./payment-options";
-import { useActionState, useState } from "react";
+import type { CardOptions } from "@/lib/shopware/stripe";
+import { useActionState, useState, useRef } from "react";
 import { saveCheckout } from "./settings";
 import type { checkoutDetails } from "@/lib/shopware/checkout";
 export function CheckoutFields({
   data,
+  cards,
   methods,
 }: {
   methods: boolean;
+  cards?: CardOptions;
   data: Awaited<ReturnType<typeof checkoutDetails>>;
 }) {
-  const [error, action, pending] = useActionState(saveCheckout, "");
+  const tokenizeRef = useRef<null | (() => Promise<string>)>(null);
+  const [error, action, pending] = useActionState(
+    async (previous: string, form: FormData) => {
+      if (
+        methods &&
+        data.methods[0].some(
+          (m) => m.id === form.get("payment") && m.name === "Karte",
+        )
+      ) {
+        try {
+          const id = await tokenizeRef.current?.();
+          if (!id) throw Error();
+          form.set("stripeMethod", id);
+        } catch {
+          return "Bitte prüfen Sie Ihre Kartendaten und versuchen Sie es erneut.";
+        }
+      }
+      return saveCheckout(previous, form);
+    },
+    "",
+  );
 
   const [source, setSource] = useState("");
   const original = data.addresses.find((a) => a.id === source);
@@ -66,7 +89,12 @@ export function CheckoutFields({
                 {choices(data.methods[1])}
               </select>
             </label>
-            <PaymentOptions methods={data.methods[0]} selected={data.payment} />
+            <PaymentOptions
+              cards={cards}
+              tokenizeRef={tokenizeRef}
+              methods={data.methods[0]}
+              selected={data.payment}
+            />
             {!data.methods[0].some(
               (m) => m.technicalName === "payment_invoicepayment",
             ) && (

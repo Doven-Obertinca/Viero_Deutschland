@@ -1,8 +1,9 @@
+import { stripeEnabled } from "./stripe";
 import { cache } from "react";
 import "server-only";
 import { z } from "zod";
 import { invoiceEligible } from "./invoice";
-import { paymentKind, paymentLabels } from "./payment-methods";
+import { checkoutPayments, paymentKind } from "./payment-methods";
 import { getCustomer } from "./account";
 import { storeRequest } from "./client";
 const option = z.object({
@@ -21,23 +22,11 @@ export const availableMethods = cache(async (kind: "payment" | "shipping") => {
   );
   if (kind === "shipping") return elements;
   const allowed =
-    elements.some((m) => m.technicalName === "payment_invoicepayment") &&
+    elements.some((m) => paymentKind(m) === "invoice") &&
     (await invoiceEligible(await getCustomer()).catch(() => false));
-  return elements
-    .flatMap((method) => {
-      const kind = paymentKind(method);
-      if (!kind || (kind === "invoice" && !allowed)) return [];
-      return [{ ...method, name: paymentLabels[kind], translated: null }];
-    })
-    .sort((a, b) => {
-      const order = [
-        "Vorkasse",
-        "Rechnung",
-        "Direktüberweisung",
-        "Kreditkarte",
-      ];
-      return order.indexOf(a.name) - order.indexOf(b.name);
-    });
+  return checkoutPayments(elements, allowed).filter(
+    (m) => paymentKind(m) !== "card" || stripeEnabled(),
+  );
 });
 export const checkoutMethods = () =>
   Promise.all([availableMethods("payment"), availableMethods("shipping")]);

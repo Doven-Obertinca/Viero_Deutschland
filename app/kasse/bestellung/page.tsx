@@ -1,3 +1,8 @@
+import { cardChoice } from "@/lib/shopware/submission-store";
+import { readSessionToken } from "@/lib/shopware/session";
+import { paymentKind, stripeMethod } from "@/lib/shopware/payment-methods";
+import { cardOptions } from "@/lib/shopware/stripe";
+import { CardConfirmation } from "./card-confirmation";
 import { signOut } from "@/app/konto/actions";
 import { Order } from "@/components/account/order";
 import { orderState } from "@/lib/shopware/account-orders";
@@ -33,6 +38,19 @@ export default async function Confirmation({
   const reference = prepaymentReference(order);
   const transaction = order.transactions?.[0];
   const state = transaction?.stateMachineState?.technicalName;
+  const card = transaction?.paymentMethod?.technicalName === stripeMethod;
+  const options =
+    card &&
+    transaction?.paymentMethod &&
+    paymentKind(transaction.paymentMethod) === "card" &&
+    state === "open" &&
+    order.stateMachineState?.technicalName !== "cancelled"
+      ? await cardOptions(customer).catch(() => undefined)
+      : undefined;
+  const token = options && (await readSessionToken());
+  const choice = token
+    ? await cardChoice(token, id).catch(() => undefined)
+    : undefined;
   return (
     <section className="commerce-page">
       <h1>Bestellung eingegangen</h1>
@@ -45,6 +63,14 @@ export default async function Confirmation({
             ? "Zahlung offen."
             : "Zahlungsstatus: " + orderState(transaction?.stateMachineState)}
       </p>
+      {options && (
+        <CardConfirmation
+          cards={options}
+          id={id}
+          last4={choice?.last4}
+          amount={order.amountTotal}
+        />
+      )}
       {reference && (
         <section>
           <h2>Überweisung vor Versand</h2>
@@ -97,7 +123,8 @@ export default async function Confirmation({
               : "Die Zahlung konnte nicht abgeschlossen werden."}
           </p>
         )}
-      {releasePolicy().writes &&
+      {!card &&
+        releasePolicy().writes &&
         order.stateMachineState?.technicalName !== "cancelled" &&
         paymentNeedsRetry(transaction?.paymentMethod?.technicalName, state) && (
           <form className="purchase-controls" action={pay}>
